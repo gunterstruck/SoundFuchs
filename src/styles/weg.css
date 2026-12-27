@@ -1,0 +1,560 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   SOUNDFUCHS „DER WEG“ – Nach dem WanderFuchs-Prinzip:
+   Eine geschwungene Linie von Punkt 1 bis zum Ziel, der kleine SoundFuchs
+   springt beim Scrollen (und mit Thorstens Stimme) von Station zu Station,
+   und ganz unten schwebt immer die Fortschritts- & Aktionsleiste.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.sf-weg-stage {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding-bottom: 104px;
+  --sf-route: #d9468f;
+  --sf-route-ink: #b8245f;
+  --sf-route-halo: #ffffff;
+  --sf-bar-bg: rgba(255, 255, 255, 0.92);
+  --sf-bar-border: rgba(221, 215, 245, 0.95);
+}
+
+:root[data-theme='night'] .sf-weg-stage {
+  --sf-route: #f59e0b;
+  --sf-route-ink: #fbbf24;
+  --sf-route-halo: #081326;
+  --sf-bar-bg: rgba(16, 32, 60, 0.92);
+  --sf-bar-border: rgba(37, 61, 102, 0.95);
+}
+
+/* ── Hero-Bühne oben ─────────────────────────────────────────────────────── */
+.sf-weg-hero-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 22px 20px 20px;
+  background: var(--sf-card);
+  border: 1.5px solid var(--sf-card-border);
+  box-shadow: var(--sf-card-shadow);
+}
+
+.sf-weg-hero-card h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(1.55rem, 6.2vw, 2.05rem);
+  line-height: 1.08;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  color: var(--sf-violet);
+}
+
+.sf-weg-hero-card h1 em {
+  font-style: normal;
+  color: var(--sf-warm);
+}
+
+.sf-weg-hero-sub {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.48;
+  color: var(--sf-muted);
+}
+
+.sf-weg-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.sf-weg-demo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--sf-card-border);
+  background: var(--sf-card-soft);
+  color: var(--sf-ink);
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sf-weg-demo-pill .sf-play-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sf-teal);
+  color: var(--on-primary);
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+}
+
+/* ── Der geschwungene Weg ────────────────────────────────────────────────── */
+.sf-weg-track {
+  position: relative;
+  padding: 8px 0 18px;
+}
+
+.sf-weg-intro {
+  position: relative;
+  z-index: 1;
+  padding: 16px 76px 8px 10px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--sf-muted);
+  margin: 0;
+}
+
+.sf-weg-intro strong {
+  display: block;
+  color: var(--sf-ink);
+  font-size: 0.98rem;
+}
+
+.sf-weg-linie {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sf-weg-linie .sf-weg-rand {
+  fill: none;
+  stroke: var(--sf-route-halo);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf-weg-linie .sf-weg-gegangen {
+  fill: none;
+  stroke: var(--sf-route);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sf-weg-linie .sf-weg-rest {
+  fill: none;
+  stroke: var(--sf-route);
+  stroke-opacity: 0.45;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 11;
+}
+
+/* ── Der mitlaufende SoundFuchs ──────────────────────────────────────────── */
+.sf-weg-fuchs {
+  position: absolute;
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  margin: -21px 0 0 -21px;
+  border-radius: 50%;
+  background: var(--sf-route-halo);
+  border: 3px solid var(--sf-route-halo);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  transition:
+    left 0.58s cubic-bezier(0.3, 0.7, 0.2, 1),
+    top 0.58s cubic-bezier(0.3, 0.7, 0.2, 1),
+    transform 0.3s ease;
+}
+
+.sf-weg-fuchs img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+/* ── Einzelne Stationen (rechts · links · rechts · links · Ziel) ─────────── */
+.sf-punkt {
+  position: relative;
+  z-index: 1;
+  padding: 54px 8px 0;
+}
+
+.sf-punkt .sf-marke {
+  position: absolute;
+  top: 46px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 850;
+  font-size: 1.12rem;
+  background: var(--sf-card);
+  color: var(--sf-route-ink);
+  border: 4px solid var(--sf-route);
+  box-shadow: 0 4px 14px rgba(217, 70, 143, 0.24);
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    transform 0.25s ease;
+}
+
+.sf-punkt .sf-marke.erreicht {
+  background: var(--sf-route);
+  color: #ffffff;
+}
+
+:root[data-theme='night'] .sf-punkt .sf-marke.erreicht {
+  color: #0f172a;
+}
+
+.sf-punkt.is-speaking .sf-marke {
+  transform: scale(1.1);
+}
+
+.sf-punkt.rechts .sf-marke {
+  right: 14px;
+}
+
+.sf-punkt.links .sf-marke {
+  left: 14px;
+}
+
+.sf-punkt.rechts .sf-punkt-text {
+  padding-right: 74px;
+  padding-left: 6px;
+}
+
+.sf-punkt.links .sf-punkt-text {
+  padding-left: 74px;
+  padding-right: 6px;
+}
+
+.sf-punkt-dach-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sf-punkt-dach {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sf-route-ink);
+}
+
+.sf-punkt h2 {
+  margin: 4px 0 6px;
+  font-size: clamp(1.32rem, 5.2vw, 1.62rem);
+  line-height: 1.1;
+  font-weight: 850;
+  letter-spacing: -0.025em;
+  color: var(--sf-ink);
+}
+
+.sf-punkt-text p:not(.sf-punkt-dach) {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.46;
+  color: var(--sf-muted);
+}
+
+/* Ziel-Station (Punkt 5, zentriert) */
+.sf-punkt.ziel {
+  padding-top: 72px;
+  text-align: center;
+}
+
+.sf-punkt.ziel .sf-marke {
+  left: 50%;
+  top: 56px;
+  margin-left: -26px;
+  width: 52px;
+  height: 52px;
+}
+
+.sf-punkt.ziel .sf-marke svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.sf-punkt.ziel .sf-punkt-text {
+  padding: 52px 8px 0;
+}
+
+.sf-punkt.ziel .sf-punkt-dach-row {
+  justify-content: center;
+}
+
+/* ── Illustrierte Stations-Karten (Energie & Klarheit pro Schritt!) ──────── */
+.sf-station-card {
+  margin-top: 14px;
+  background: var(--sf-card);
+  border: 1.5px solid var(--sf-card-border);
+  border-radius: 22px;
+  padding: 14px 15px;
+  box-shadow: var(--sf-card-shadow);
+  text-align: left;
+  transition: border-color 0.25s ease;
+}
+
+.sf-punkt.is-speaking .sf-station-card {
+  border-color: var(--sf-warm);
+}
+
+.sf-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.sf-mini-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sf-teal-soft);
+  color: var(--sf-teal);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.sf-mini-machine-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--sf-card-soft);
+  border: 1px solid var(--sf-card-border);
+}
+
+.sf-mini-tag {
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: var(--sf-teal);
+  color: var(--on-primary);
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+.sf-mini-machine-row strong {
+  display: block;
+  font-size: 0.95rem;
+  color: var(--sf-ink);
+}
+
+.sf-mini-machine-row small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--sf-muted);
+}
+
+.sf-mini-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sf-mini-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sf-card-soft);
+  border: 1px solid var(--sf-card-border);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--sf-ink);
+}
+
+/* Mini-Klangwellen / Spektrogramm-Visuals (reines SVG, 0 KB Bilder!) */
+.sf-visual-box {
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--sf-card-soft);
+  border: 1px solid var(--sf-card-border);
+  overflow: hidden;
+}
+
+.sf-visual-box svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.sf-score-preview {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.sf-score-ring {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: conic-gradient(#16a34a 0deg 338deg, var(--sf-card-border) 338deg 360deg);
+  display: grid;
+  place-items: center;
+}
+
+.sf-score-ring span {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sf-card);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 0.96rem;
+  color: #16a34a;
+}
+
+:root[data-theme='night'] .sf-score-ring span {
+  color: #4ade80;
+}
+
+.sf-score-text strong {
+  display: block;
+  font-size: 0.96rem;
+  color: var(--sf-ink);
+}
+
+.sf-score-text small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--sf-muted);
+}
+
+.sf-briefing-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.sf-briefing-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--sf-card-soft);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--sf-ink);
+}
+
+.sf-ziel-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* ── Schwebende untere Fortschritts- & Aktionsleiste (wie WanderFuchs!) ──── */
+.sf-weg-leiste {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(496px, calc(100% - 20px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 22px;
+  background: var(--sf-bar-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1.5px solid var(--sf-bar-border);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+}
+
+body.tiefe-offen .sf-weg-leiste {
+  display: none;
+}
+
+.sf-weg-leiste-cta {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--sf-warm);
+  color: var(--sf-warm-ink);
+  font-size: 0.94rem;
+  font-weight: 850;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: 0 6px 16px rgba(201, 93, 10, 0.26);
+  white-space: nowrap;
+}
+
+.sf-weg-leiste-cta:hover {
+  background: var(--sf-warm-hover);
+}
+
+.sf-weg-fortschritt {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 84px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--sf-muted);
+  white-space: nowrap;
+}
+
+.sf-weg-punkte {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sf-weg-punkte button {
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--sf-route);
+  background: var(--sf-card);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.sf-weg-punkte button.ziel-dot {
+  border-radius: 3px;
+}
+
+.sf-weg-punkte button.erreicht {
+  background: var(--sf-route);
+}
+
+.sf-weg-punkte button.aktuell {
+  transform: scale(1.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-weg-fuchs,
+  .sf-punkt .sf-marke,
+  .sf-weg-punkte button {
+    transition: none;
+  }
+}

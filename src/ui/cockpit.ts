@@ -18,12 +18,13 @@ import {
   saveMachine,
 } from '@data/db.js';
 import type { DiagnosisResult, Machine } from '@data/types.js';
-import { getLocale, LANGUAGE_CHANGE_EVENT, t } from '../i18n/index.js';
+import { LANGUAGE_CHANGE_EVENT, t } from '../i18n/index.js';
 import { escapeHtml } from '@utils/sanitize.js';
 import { NORMALZUSTAND_GESPEICHERT } from './phases/2-Reference.js';
 import { PRUEFUNG_FERTIG } from '../stamm/maschine/ergebnis.js';
 import { TIEFE_GESCHLOSSEN } from '../stamm/ui/scharnier.js';
 import { openShowcase } from './showcase.js';
+import { mountSoundFuchsWeg, type SoundFuchsWegHandle } from './wegPfad.js';
 
 export type HomeView = 'cockpit' | 'weg';
 
@@ -51,6 +52,7 @@ export class SoundFuchsCockpit {
   private searchQuery = '';
   private showAllMachines = false;
   private dialog: HTMLDialogElement | null = null;
+  private wegHandle: SoundFuchsWegHandle | null = null;
 
   // Thorsten-Audio-Steuerung (nur Deutsch, 100 % lokal)
   private audio: HTMLAudioElement | null = null;
@@ -151,6 +153,11 @@ export class SoundFuchsCockpit {
     this.syncNavPill();
     const items = await this.loadMachines();
 
+    if (this.wegHandle) {
+      this.wegHandle.destroy();
+      this.wegHandle = null;
+    }
+
     if (this.view === 'weg') {
       this.renderWeg(items.length);
     } else {
@@ -160,110 +167,42 @@ export class SoundFuchsCockpit {
 
   private renderWeg(machineCount: number): void {
     if (!this.container) return;
-    const isGerman = getLocale() === 'de';
-    const steps = [1, 2, 3, 4, 5].map((n) => ({
-      n,
-      title: t(`weg.step${n}Title`),
-      body: t(`weg.step${n}Body`),
-    }));
+    const scrollContainer = document.getElementById('sf-home') ?? this.container;
 
-    const thorstenHtml = isGerman
-      ? `
-        <div class="sf-thorsten-bar">
-          <button type="button" class="sf-thorsten-btn" id="sf-thorsten-play">
-            ${this.playingStep !== null ? `⏹ ${escapeHtml(t('weg.thorstenStop'))}` : `🔊 ${escapeHtml(t('weg.thorstenPlay'))}`}
-          </button>
-          <span class="sf-thorsten-status" id="sf-thorsten-status">
-            ${
-              this.playingStep !== null
-                ? escapeHtml(t('weg.thorstenPlaying', { step: String(this.playingStep) }))
-                : escapeHtml(t('weg.thorstenHint'))
-            }
-          </span>
-        </div>
-      `
-      : '';
-
-    const primaryCtaLabel =
-      machineCount === 0
-        ? `＋ ${t('cockpit.createFirstMachine')}`
-        : `▶ ${t('weg.toCockpit')}`;
-
-    this.container.innerHTML = `
-      <section class="sf-card sf-weg-hero">
-        <p class="sf-eyebrow">${escapeHtml(t('weg.eyebrow'))}</p>
-        <h1>${escapeHtml(t('weg.headline'))}</h1>
-        <p class="sf-muted">${escapeHtml(t('weg.subline'))}</p>
-        ${thorstenHtml}
-      </section>
-
-      <ol class="sf-weg-steps">
-        ${steps
-          .map(
-            (s) => `
-          <li class="sf-weg-step${this.playingStep === s.n ? ' is-speaking' : ''}" data-step="${s.n}">
-            <span class="sf-weg-num" aria-hidden="true">${s.n}</span>
-            <div class="sf-weg-body">
-              <h2>${escapeHtml(s.title)}</h2>
-              <p>${escapeHtml(s.body)}</p>
-            </div>
-            ${
-              isGerman
-                ? `<button type="button" class="sf-step-speak" data-speak-step="${s.n}" aria-label="${escapeHtml(t('weg.speakStepAria', { step: String(s.n) }))}">🔊</button>`
-                : ''
-            }
-          </li>
-        `
-          )
-          .join('')}
-      </ol>
-
-      <div class="sf-weg-cta">
-        <button type="button" class="sf-btn-primary" id="sf-weg-primary">
-          ${escapeHtml(primaryCtaLabel)}
-        </button>
-        <button type="button" class="sf-btn-secondary" id="sf-weg-demo">
-          🎧 ${escapeHtml(t('weg.tryDemo'))}
-        </button>
-      </div>
-
-      ${this.footerHtml()}
-    `;
-
-    this.container.querySelector('#sf-weg-primary')?.addEventListener('click', () => {
-      this.stopThorsten();
-      this.markWegSeen();
-      this.view = 'cockpit';
-      if (machineCount === 0) {
-        void this.render().then(() => this.openNewMachineDialog());
-      } else {
-        void this.render();
-      }
-    });
-
-    this.container.querySelector('#sf-weg-demo')?.addEventListener('click', () => {
-      this.stopThorsten();
-      openShowcase();
-    });
-
-    this.container.querySelector('#sf-thorsten-play')?.addEventListener('click', () => {
-      if (this.playingStep !== null) {
+    this.wegHandle = mountSoundFuchsWeg({
+      scrollContainer,
+      host: this.container,
+      machineCount,
+      playingStep: this.playingStep,
+      footerHtml: this.footerHtml(),
+      onOpenMain: () => {
         this.stopThorsten();
-      } else {
-        this.startThorstenStep(1, true);
-      }
-    });
-
-    this.container.querySelectorAll<HTMLButtonElement>('[data-speak-step]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const step = Number(btn.dataset.speakStep);
-        if (!step) return;
+        this.markWegSeen();
+        this.view = 'cockpit';
+        if (machineCount === 0) {
+          void this.render().then(() => this.openNewMachineDialog());
+        } else {
+          void this.render();
+        }
+      },
+      onTryDemo: () => {
+        this.stopThorsten();
+        openShowcase();
+      },
+      onToggleThorstenAll: () => {
+        if (this.playingStep !== null) {
+          this.stopThorsten();
+        } else {
+          this.startThorstenStep(1, true);
+        }
+      },
+      onToggleThorstenStep: (step: number) => {
         if (this.playingStep === step) {
           this.stopThorsten();
         } else {
           this.startThorstenStep(step, false);
         }
-      });
+      },
     });
 
     this.bindFooter();
@@ -661,24 +600,7 @@ export class SoundFuchsCockpit {
   }
 
   private syncThorstenDom(): void {
-    if (!this.container) return;
-    const btn = this.container.querySelector<HTMLButtonElement>('#sf-thorsten-play');
-    const status = this.container.querySelector<HTMLElement>('#sf-thorsten-status');
-    if (btn) {
-      btn.textContent =
-        this.playingStep !== null
-          ? `⏹ ${t('weg.thorstenStop')}`
-          : `🔊 ${t('weg.thorstenPlay')}`;
-    }
-    if (status) {
-      status.textContent =
-        this.playingStep !== null
-          ? t('weg.thorstenPlaying', { step: String(this.playingStep) })
-          : t('weg.thorstenHint');
-    }
-    this.container.querySelectorAll<HTMLElement>('.sf-weg-step').forEach((el) => {
-      el.classList.toggle('is-speaking', Number(el.dataset.step) === this.playingStep);
-    });
+    this.wegHandle?.syncSpeaking(this.playingStep);
   }
 
   private relativeTime(ts: number): string {

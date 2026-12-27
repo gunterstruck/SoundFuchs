@@ -37,6 +37,7 @@ import './styles/stamm/tiefe.css';
 // Kein Stamm: das Scharnier im Standort-Popup, in seiner Formensprache.
 import './styles/scharnier.css';
 import './styles/farbwelten.css';
+import './styles/weg.css';
 
 import { initDB, getDBStats } from '@data/db.js';
 import { toast } from '@ui/components/Toast.js';
