@@ -36,6 +36,7 @@ import './styles/stamm/tiefe.css';
 
 // Kein Stamm: das Scharnier im Standort-Popup, in seiner Formensprache.
 import './styles/scharnier.css';
+import './styles/farbwelten.css';
 
 import { initDB, getDBStats } from '@data/db.js';
 import { toast } from '@ui/components/Toast.js';
@@ -50,6 +51,8 @@ import { ersteLaufNachfuehren } from '@utils/ersteLauf.js';
 import { GlobalSearch } from '@ui/GlobalSearch.js';
 import { InfoBottomSheet } from '@ui/components/InfoBottomSheet.js';
 import { initShowcase, openShowcase } from '@ui/showcase.js';
+import { initFoxFarbwelt, currentFarbwelt, nextFarbwelt, setFarbwelt } from '@ui/farbwelt.js';
+import { SoundFuchsCockpit } from '@ui/cockpit.js';
 import { CustomerMap } from '@ui/components/CustomerMap.js';
 import { schaleAufbauen, zeigeKarte } from './stamm/ui/schale.js';
 import { releaseInheritedOrientationLock } from './stamm/core/viewport.js';
@@ -100,6 +103,7 @@ declare global {
 
 class ZanobotApp {
   private router: Router | null = null;
+  private cockpit: SoundFuchsCockpit | null = null;
   /**
    * Die Kundenkarte (docs/kunden-und-karte.md). Leaflet steckt dahinter und
    * wird erst beim ersten Öffnen geholt — das Feld hier kostet nichts.
@@ -806,41 +810,34 @@ class ZanobotApp {
         this.offeneMaschine = machine;
       },
       openMachine: (machine) => this.oeffneMaschine(machine),
-      refreshMap: () => this.kundenkarte.zeigeImGrund(),
+      refreshMap: () => this.cockpit?.render(),
     });
 
-    /**
-     * Beim Zurückkommen die Karte auffrischen.
-     *
-     * Hinter dem Scharnier wird angelegt, geprüft und gelöscht — die Karte
-     * weiß davon nichts. Solange sie ein Fenster war, zeichnete sie bei jedem
-     * Öffnen neu; als Grund wird sie nie geöffnet, also auch nie neu
-     * gezeichnet. Gemessen im Aufmerksamkeitstest: ein frisch angelegter
-     * Standort mit gültigen Koordinaten stand nicht auf der Karte, und nichts
-     * meldete das — die Karte war einfach von vorhin.
-     */
+    // SoundFuchs 2.1: Maschine zuerst („Der Weg 1–5“ + ruhiges 3-Widget-Cockpit)
+    // und Farbwelt-Wechsler am Fuchskopf (Pastell-Tag ↔ Sternennacht).
+    // Keine geografische Karte und keine externen Kartenkacheln beim Start.
+    initFoxFarbwelt();
+    this.cockpit = new SoundFuchsCockpit({
+      openMachine: (machine) => this.oeffneMaschine(machine),
+      startWork: (machine) => this.starteArbeit(machine),
+      openSettings: () => void this.oeffneEinstellungsfenster(),
+      openScanner: () => {
+        document.getElementById('identify-tile-scan')?.click();
+      },
+      openQuickCompare: () => {
+        document.getElementById('quick-compare-btn')?.click();
+      },
+      openDataSheet: () => void this.oeffneEinstellungsfenster(),
+    });
+    void this.cockpit.init();
+
     document.addEventListener(TIEFE_GESCHLOSSEN, () => {
-      void this.kundenkarte.zeigeImGrund();
+      void this.cockpit?.render();
     });
 
-    /**
-     * Das Maschinenfenster abgebrochen — also eine Stufe zurück.
-     *
-     * Ohne das landete man auf der bisherigen Maschinenliste: der Ebene, aus
-     * der man gar nicht gekommen ist. Der Weg herein führte über den Standort,
-     * und der Weg hinaus soll derselbe sein.
-     */
     document.addEventListener(MASCHINENFENSTER_ABGEBROCHEN, () => {
       if (offeneEbene() === 'maschine') eineStufeZurueck();
     });
-    void (async () => {
-      await this.kundenkarte.zeigeImGrund();
-      // Erst die Karte, dann die Punkte. Andersherum stünde beim ersten
-      // Besuch kurz ein leerer Umriss, in den dann etwas hineinspringt.
-      await beispieldatenAnbieten({
-        zeichneNeu: () => this.kundenkarte.zeigeImGrund(),
-      });
-    })();
   }
 
   /**
@@ -1136,22 +1133,23 @@ class ZanobotApp {
       | { art: 'thema'; thema: string; icon: string; key: string }
       | { art: 'knopf'; id: string; icon: string; key: string }
       | { art: 'showcase'; icon: string; key: string }
-      | { art: 'karte'; icon: string; key: string }
+      | { art: 'weg'; icon: string; key: string }
+      | { art: 'farbwelt'; icon: string; key: string }
       | { art: 'bald'; icon: string; key: string };
 
     const gruppen: Array<{ titel: string; zeilen: Zeile[] }> = [
       {
         titel: t('sheet.groupLearn'),
-        zeilen: [{ art: 'showcase', icon: '🎬', key: 'sheet.miniTraining' }],
+        zeilen: [
+          { art: 'weg', icon: '🧭', key: 'cockpit.navWeg' },
+          { art: 'showcase', icon: '🎬', key: 'sheet.miniTraining' },
+        ],
       },
       {
         titel: t('sheet.groupCheck'),
         zeilen: [
           { art: 'thema', thema: 'pruefen', icon: '🎚', key: 'sheet.recording' },
           { art: 'thema', thema: 'raum', icon: '📐', key: 'sheet.room' },
-          // Wohin das Geräusch-Briefing geht. Eine eigene Zeile und nicht unter
-          // „Aufnahme & Prüfung": Das ist keine Einstellung der Messung,
-          // sondern die Entscheidung, an wen man das Ergebnis weitergibt.
           { art: 'thema', thema: 'werkzeug', icon: '🤖', key: 'sheet.tool' },
         ],
       },
@@ -1159,15 +1157,17 @@ class ZanobotApp {
         titel: t('sheet.groupMachines'),
         zeilen: [
           { art: 'thema', thema: 'etiketten', icon: '🏷', key: 'sheet.labels' },
-          { art: 'thema', thema: 'standorte', icon: '🧾', key: 'sheet.customerData' },
           { art: 'thema', thema: 'daten', icon: '💾', key: 'sheet.data' },
-          { art: 'karte', icon: '🗺', key: 'sheet.map' },
-          { art: 'bald', icon: '🔐', key: 'sheet.vault' },
         ],
       },
       {
         titel: t('sheet.groupApp'),
         zeilen: [
+          {
+            art: 'farbwelt',
+            icon: currentFarbwelt() === 'night' ? '☀️' : '🌌',
+            key: 'farbwelt.switchRow',
+          },
           { art: 'thema', thema: 'ansicht', icon: '🌱', key: 'sheet.view' },
           { art: 'knopf', id: 'about-btn', icon: '🦊', key: 'footer.about' },
           { art: 'knopf', id: 'datenschutz-btn', icon: '🛡️', key: 'footer.privacy' },
@@ -1179,8 +1179,6 @@ class ZanobotApp {
     const zeileHtml = (z: Zeile): string => {
       const kopf = `<span class="info-sheet-icon">${z.icon}</span><span class="info-sheet-label">${escapeHtml(t(z.key))}</span>`;
       if (z.art === 'bald') {
-        // Kein Knopf, sondern eine Ankündigung: Sie sagt, dass es kommt, und
-        // täuscht nicht vor, dass man schon darauf tippen könnte.
         return `<div class="info-sheet-row info-sheet-row-soon">${kopf}<span class="info-sheet-soon">${escapeHtml(t('sheet.soon'))}</span></div>`;
       }
       const ziel =
@@ -1188,9 +1186,11 @@ class ZanobotApp {
           ? `data-thema="${z.thema}" data-label="${escapeHtml(t(z.key))}"`
           : z.art === 'showcase'
             ? 'data-showcase="1"'
-            : z.art === 'karte'
-              ? 'data-karte="1"'
-              : `data-target="${escapeHtml(z.id)}"`;
+            : z.art === 'weg'
+              ? 'data-weg="1"'
+              : z.art === 'farbwelt'
+                ? 'data-farbwelt="1"'
+                : `data-target="${escapeHtml(z.id)}"`;
       return `<button type="button" class="info-sheet-row" ${ziel}>${kopf}<span class="info-sheet-arrow">›</span></button>`;
     };
 
@@ -1227,22 +1227,20 @@ class ZanobotApp {
           openShowcase();
         });
 
-      // Der Weg auf die Karte.
-      document.querySelectorAll<HTMLElement>('.info-sheet-row[data-karte]').forEach((zeile) => {
-        zeile.addEventListener('click', () => {
+      document
+        .querySelector<HTMLElement>('.info-sheet-row[data-weg]')
+        ?.addEventListener('click', () => {
           InfoBottomSheet.close();
-          // Die Karte ist der Grund, kein Fenster. Ein Fenster zu öffnen wäre
-          // eine Sackgasse: Es stünde leer da, weil die Karte längst darunter
-          // liegt. Stattdessen zurück aus der Tiefe und auf den Karten-Reiter —
-          // das ist derselbe Wunsch.
           schliesseTiefe();
-          // Einen Karten-Reiter gibt es nicht mehr (siehe `REITER` in
-          // stamm/ui/schale.ts). Die Karte wird frei, indem das Blatt zugeht —
-          // am Schreibtisch ist dafür nichts zu tun, dort steht sie neben der
-          // Seitenleiste.
-          zeigeKarte();
+          this.cockpit?.openWeg();
         });
-      });
+
+      document
+        .querySelector<HTMLElement>('.info-sheet-row[data-farbwelt]')
+        ?.addEventListener('click', () => {
+          InfoBottomSheet.close();
+          setFarbwelt(nextFarbwelt(currentFarbwelt()));
+        });
 
       // Der Weg in ein Thema: Einstellungen öffnen und auf das Thema stellen.
       document.querySelectorAll<HTMLElement>('.info-sheet-row[data-thema]').forEach((zeile) => {

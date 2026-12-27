@@ -158,7 +158,7 @@ function rueckwegBeschriften(): void {
       ? t('hinge.backToMachine')
       : ebene === 'maschine' && offenerStandort
         ? t('hinge.backToSite')
-        : t('hinge.backToMap');
+        : t('hinge.backToHome');
   knopf.textContent = '';
   const pfeil = document.createElement('span');
   pfeil.setAttribute('aria-hidden', 'true');

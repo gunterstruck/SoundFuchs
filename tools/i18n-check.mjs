@@ -19,6 +19,7 @@ import { build } from 'esbuild';
 import { readFileSync, writeFileSync, readdirSync, statSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 
 const SPRACHEN = ['de', 'en', 'es', 'fr', 'zh'];
 const ablage = mkdtempSync(join(tmpdir(), 'i18n-'));
@@ -39,7 +40,7 @@ for (const s of SPRACHEN) {
   });
   const datei = join(ablage, `${s}.mjs`);
   writeFileSync(datei, r.outputFiles[0].text);
-  const mod = await import(datei);
+  const mod = await import(pathToFileURL(datei).href);
   vorhanden[s] = new Set(flach(mod.default ?? Object.values(mod)[0]));
 }
 
@@ -50,7 +51,7 @@ const dateien = [];
   for (const e of readdirSync(d)) {
     const p = join(d, e);
     if (statSync(p).isDirectory()) lauf(p);
-    else if (p.endsWith('.ts') && !p.includes('locales') && !p.endsWith('i18n/index.ts'))
+    else if (p.endsWith('.ts') && !p.includes('locales') && !p.replace(/\\/g, '/').endsWith('i18n/index.ts'))
       dateien.push(p);
   }
 })('src');

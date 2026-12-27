@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Datenschutzerklärung – SoundFuchs</title>
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+  <style>
+    :root { --primary: #0f766e; --ink: #1e2448; --muted: #566085; --bg: #f8f7ff; --card: #ffffff; --line: #ddd7f5; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      padding: 28px 18px 48px;
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 28px 26px;
+    }
+    h1 { margin: 0 0 6px; color: var(--primary); font-size: 1.7rem; }
+    h2 { margin-top: 1.6em; font-size: 1.12rem; color: var(--ink); }
+    p, li { color: var(--ink); }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .note {
+      background: #e6faf6;
+      border-left: 4px solid var(--primary);
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin: 18px 0;
+    }
+    a { color: var(--primary); font-weight: 600; }
+    .back { display: inline-block; margin-top: 24px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Datenschutzerklärung – SoundFuchs</h1>
+    <p class="muted"><strong>Stand:</strong> 27. Dezember 2026 · Privates, nicht-kommerzielles Open-Source-Projekt (MIT-Lizenz)</p>
+
+    <p class="note">
+      <strong>Kurzfassung:</strong> SoundFuchs verarbeitet Audioaufnahmen, Referenzprofile,
+      Spektrogramme und Ähnlichkeits-Scores <strong>vollständig lokal im Browser auf deinem Gerät</strong>.
+      Es gibt kein Benutzerkonto, kein Analyse-Backend, kein Tracking und keinen automatischen Audio-Upload.
+    </p>
+
+    <h2>1. Verantwortlicher</h2>
+    <p>
+      Günter Struck · Essen, Deutschland<br>
+      E-Mail: <a href="mailto:gstruck@online.de">gstruck@online.de</a><br>
+      Übersicht &amp; Impressum: <a href="https://gunterstruck.github.io/impressum.html" rel="noopener noreferrer">gunterstruck.github.io/impressum.html</a>
+    </p>
+
+    <h2>2. Lokale Verarbeitung auf deinem Gerät</h2>
+    <ul>
+      <li><strong>Mikrofon:</strong> Wird ausschließlich genutzt, wenn du aktiv eine Aufnahme oder Prüfung startest. Die Audiodaten verlassen dein Gerät nicht.</li>
+      <li><strong>Speicherung (IndexedDB &amp; localStorage):</strong> Maschinen, Referenzmodelle (GMIA), Prüfverläufe und deine Einstellungen (z.&nbsp;B. Sprache, Farbwelt, Schwelle) bleiben lokal in deinem Browser. Du kannst sie dort jederzeit exportieren oder löschen.</li>
+      <li><strong>Geräusch-Briefing &amp; Teilen:</strong> Ein Briefing wird nur lokal zusammengestellt. Daten werden erst weitergegeben, wenn du selbst bewusst auf „Teilen“ oder „Kopieren“ tippst und sie in einer eigenen Anwendung (z.&nbsp;B. E-Mail oder KI-Assistent) absendest.</li>
+    </ul>
+
+    <h2>3. Technische Verbindungen</h2>
+    <ul>
+      <li><strong>Auslieferung der Web-App (Hosting):</strong> Beim ersten Laden oder Aktualisieren der App ruft dein Browser die statischen Programmdateien vom Hosting-Anbieter (Vercel) ab. Dabei fallen technisch übliche Verbindungsdaten (z.&nbsp;B. IP-Adresse, Zeitpunkt, Browsertyp) an.</li>
+      <li><strong>Bewusst geöffnete Links &amp; NFC-Referenzen:</strong> Öffnest du einen von dir selbst hinterlegten Referenz-Link oder einen NFC-Verweis, verbindet sich dein Browser mit der von dir gewählten Zieladresse.</li>
+      <li><strong>Alte/importierte YAMNet-Referenzen (Legacy):</strong> Nur wenn ausdrücklich ein älteres importiertes YAMNet-Modell verwendet wird, lädt der Browser einmalig das vortrainierte Modell; dabei werden weder Audio noch Referenzdaten hochgeladen. Neue Normalzustände arbeiten rein mathematisch mit lokalem GMIA ohne Modell-Download.</li>
+    </ul>
+
+    <h2>4. Ehrliche Grenze</h2>
+    <p>
+      SoundFuchs ist ein relatives Vergleichsinstrument (Vergleich statt Diagnose) und ersetzt keine
+      fachliche Prüfung oder zertifizierte Maschinendiagnose.
+    </p>
+
+    <h2>5. Deine Rechte</h2>
+    <p>
+      Da SoundFuchs keine personenbezogenen Mess- oder Audiodaten zentral speichert, hast du die
+      volle Kontrolle direkt in deinem Browser (Löschen der Website-Daten entfernt alle lokalen
+      Einträge). Bei Fragen erreichst du mich jederzeit unter
+      <a href="mailto:gstruck@online.de">gstruck@online.de</a>.
+    </p>
+
+    <a class="back" href="./">← Zurück zu SoundFuchs</a>
+  </main>
+</body>
+</html>
