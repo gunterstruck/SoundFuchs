@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { initFuchsHimmel } from './fuchsHimmel.js';
+import { HIMMEL_STORAGE_KEY, himmelIstAus, initFuchsHimmel, setHimmelAus } from './fuchsHimmel.js';
 
 interface Teil {
   className: string;
@@ -35,6 +35,11 @@ describe('Fuchs-Himmel', () => {
       addEventListener: vi.fn(),
       body: { prepend: (teil: Teil) => seite.unshift(teil) },
     });
+    const ablage = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => ablage.get(k) ?? null,
+      setItem: (k: string, v: string) => ablage.set(k, v),
+    });
   });
 
   afterEach(() => {
@@ -46,6 +51,18 @@ describe('Fuchs-Himmel', () => {
     initFuchsHimmel();
     expect(seite).toHaveLength(1);
     expect(seite[0].attribute['aria-hidden']).toBe('true');
+  });
+
+  it('schwebt von Haus aus und merkt sich das Ausschalten', () => {
+    expect(himmelIstAus()).toBe(false);
+    initFuchsHimmel();
+    setHimmelAus(true);
+    expect(localStorage.getItem(HIMMEL_STORAGE_KEY)).toBe('aus');
+    expect(himmelIstAus()).toBe(true);
+    const { toggle } = (seite[0] as unknown as { classList: { toggle: unknown } }).classList;
+    expect(toggle).toHaveBeenLastCalledWith('fh-aus', true);
+    setHimmelAus(false);
+    expect(himmelIstAus()).toBe(false);
   });
 
   it('bringt Sterne für die Nacht und Ballons für den Tag mit', () => {

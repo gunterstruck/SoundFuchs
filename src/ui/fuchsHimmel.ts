@@ -2,13 +2,37 @@
  * Fuchs-Himmel – der gemeinsame, ruhige Hintergrund der Fuchs-Familie.
  *
  * Sternennacht: Sterne, Funkeln, seltene Sternschnuppen, wandernde Lichtpunkte.
- * Pastell-Tag: ein paar zarte Luftballons.
+ * Pastell-Tag: bunte Pastellpunkte, funkelnde Sternchen, ein paar Luftballons.
  *
  * Er liegt genau einmal hinter der ganzen App. Startseite und Maschinenseiten
  * sind durchsichtig und zeigen denselben Himmel; dadurch bleibt der Stil beim
  * Scrollen und beim Wechsel der Seiten durchgehend. Die Gestaltung steht
  * vollständig in `styles/fuchs-himmel.css`.
+ *
+ * Wie auf der Homepage schweben Ballons und Lichtpunkte auch dann, wenn das
+ * Gerät „weniger Bewegung" meldet: Auf Firmen-PCs sind die Windows-Animationen
+ * oft pauschal aus, und der Himmel war dort leer. Dafür gibt es im Menü einen
+ * echten Ausschalter — wer Ruhe will, bekommt sie, und die Wahl bleibt.
  */
+
+export const HIMMEL_STORAGE_KEY = 'sf_himmel_v1';
+
+export function himmelIstAus(): boolean {
+  try {
+    return localStorage.getItem(HIMMEL_STORAGE_KEY) === 'aus';
+  } catch {
+    return false;
+  }
+}
+
+export function setHimmelAus(aus: boolean): void {
+  try {
+    localStorage.setItem(HIMMEL_STORAGE_KEY, aus ? 'aus' : 'an');
+  } catch {
+    /* Speicher gesperrt: Die Wahl gilt dann bis zum Neuladen. */
+  }
+  document.querySelector('.fh-sky')?.classList.toggle('fh-aus', aus);
+}
 
 const TEILE = [
   'fh-stars fh-stars--far',
@@ -39,6 +63,7 @@ export function initFuchsHimmel(): void {
     teil.className = klasse;
     himmel.appendChild(teil);
   }
+  himmel.classList.toggle('fh-aus', himmelIstAus());
   document.body.prepend(himmel);
 
   // Im Hintergrund-Tab ruht der Himmel – das schont den Akku.

@@ -2295,6 +2295,8 @@ export const zh: TranslationDict = {
     toast: '主题：{{name}}',
     switchAria: '切换主题（当前：{{name}}）',
     switchRow: '切换主题（日间 / 夜间）',
+    skyOff: '关闭背景动画',
+    skyOn: '开启背景动画',
   },
   weg: {
     eyebrow: '使用路径 · 5步快速上手',

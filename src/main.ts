@@ -56,7 +56,7 @@ import { initShowcase, openShowcase } from '@ui/showcase.js';
 import { initFoxFarbwelt, currentFarbwelt, nextFarbwelt, setFarbwelt } from '@ui/farbwelt.js';
 import { MASCHINE_GEWAEHLT, type MaschineGewaehltDetail } from '@ui/shell/ereignisse.js';
 import { SoundFuchsCockpit } from '@ui/cockpit.js';
-import { initFuchsHimmel } from '@ui/fuchsHimmel.js';
+import { himmelIstAus, initFuchsHimmel, setHimmelAus } from '@ui/fuchsHimmel.js';
 import { CustomerMap } from '@ui/components/CustomerMap.js';
 import { schaleAufbauen, zeigeKarte } from './stamm/ui/schale.js';
 import { releaseInheritedOrientationLock } from './stamm/core/viewport.js';
@@ -1168,6 +1168,7 @@ class ZanobotApp {
       | { art: 'showcase'; icon: string; key: string }
       | { art: 'weg'; icon: string; key: string }
       | { art: 'farbwelt'; icon: string; key: string }
+      | { art: 'himmel'; icon: string; key: string }
       | { art: 'bald'; icon: string; key: string };
 
     const gruppen: Array<{ titel: string; zeilen: Zeile[] }> = [
@@ -1201,6 +1202,11 @@ class ZanobotApp {
             icon: currentFarbwelt() === 'night' ? '☀️' : '🌌',
             key: 'farbwelt.switchRow',
           },
+          {
+            art: 'himmel',
+            icon: '🎈',
+            key: himmelIstAus() ? 'farbwelt.skyOn' : 'farbwelt.skyOff',
+          },
           { art: 'thema', thema: 'ansicht', icon: '🌱', key: 'sheet.view' },
           { art: 'knopf', id: 'about-btn', icon: '🦊', key: 'footer.about' },
           { art: 'knopf', id: 'datenschutz-btn', icon: '🛡️', key: 'footer.privacy' },
@@ -1223,7 +1229,9 @@ class ZanobotApp {
               ? 'data-weg="1"'
               : z.art === 'farbwelt'
                 ? 'data-farbwelt="1"'
-                : `data-target="${escapeHtml(z.id)}"`;
+                : z.art === 'himmel'
+                  ? 'data-himmel="1"'
+                  : `data-target="${escapeHtml(z.id)}"`;
       return `<button type="button" class="info-sheet-row" ${ziel}>${kopf}<span class="info-sheet-arrow">›</span></button>`;
     };
 
@@ -1271,6 +1279,13 @@ class ZanobotApp {
         ?.addEventListener('click', () => {
           InfoBottomSheet.close();
           setFarbwelt(nextFarbwelt(currentFarbwelt()));
+        });
+
+      document
+        .querySelector<HTMLElement>('.info-sheet-row[data-himmel]')
+        ?.addEventListener('click', () => {
+          InfoBottomSheet.close();
+          setHimmelAus(!himmelIstAus());
         });
 
       // Der Weg in ein Thema: Einstellungen öffnen und auf das Thema stellen.

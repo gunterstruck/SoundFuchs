@@ -2793,6 +2793,8 @@ export const en: TranslationDict = {
     toast: 'Theme: {{name}}',
     switchAria: 'Switch theme (currently {{name}})',
     switchRow: 'Switch theme (Day / Night)',
+    skyOff: 'Turn off background animation',
+    skyOn: 'Turn on background animation',
   },
   weg: {
     eyebrow: 'The Path · Understood in 5 steps',

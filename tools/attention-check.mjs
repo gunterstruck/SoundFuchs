@@ -1344,6 +1344,31 @@ try {
     }
     const [vorher, nachts, wieder] = farben;
 
+    // Der Himmel bei „weniger Bewegung": Auf Firmen-PCs sind die
+    // Windows-Animationen oft pauschal aus. Bis zum 28.12.2026 war er dort leer,
+    // und am Tag fehlten Punkte und Sternchen auf jedem Gerät.
+    const HIMMEL = () => ({
+      schwebt: [...document.querySelectorAll('.fh-balloon')].filter((e) =>
+        e
+          .getAnimations()
+          .some((a) => a.playState === 'running' && a.effect.getTiming().duration > 10000)
+      ).length,
+      punkte: [...document.querySelectorAll('.fh-stars, .fh-spark')].filter(
+        (e) => getComputedStyle(e).display !== 'none'
+      ).length,
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(300);
+    const himmelAn = await page.evaluate(HIMMEL);
+    await page.locator('#btn-info').click();
+    await page
+      .locator('.info-sheet-row[data-himmel]')
+      .click({ timeout: 5000 })
+      .catch(() => {});
+    await page.waitForTimeout(500);
+    const himmelAus = await page.evaluate(HIMMEL);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+
     await maschineAnlegen(page, 'Pumpe 17').catch(() => {});
     await oeffneMaschine(page, 'Pumpe 17').catch(() => {});
     await page.waitForTimeout(700);
@@ -1372,6 +1397,14 @@ try {
     console.log(
       `Tag/Nacht-Knopf           ${farben.map((f) => `${f.welt} ${f.zeichen}`).join(' → ')}`
     );
+    console.log(
+      `Taghimmel, ruhiges Gerät   ${himmelAn.schwebt} Ballons, ${himmelAn.punkte} Punktebilder · ausgeschaltet ${himmelAus.schwebt} Ballons`
+    );
+    pruefe(
+      himmelAn.schwebt === 4 && himmelAn.punkte === 6,
+      'Himmel: am Tag fehlen Ballons, Punkte oder Sternchen, sobald das Gerät „weniger Bewegung" meldet'
+    );
+    pruefe(himmelAus.schwebt === 0, 'Himmel: der Ausschalter im Menü hält die Ballons nicht an');
     pruefe(steht.mondDa, 'Stamm: der Tag/Nacht-Knopf fehlt auf der Startseite');
     pruefe(
       vorher.welt !== nachts.welt && vorher.zeichen !== nachts.zeichen,

@@ -4,11 +4,14 @@
 
    🌌 Sternennacht: funkelnde Sterne, sanft wandernde Lichtpunkte, ab und zu
       eine Sternschnuppe (links → rechts und rechts → links)
-   ☀️ Pastell-Tag:  ein paar zarte Luftballons, die wellenförmig schräg
-      durchs Bild schweben (TürchenKalender-365-Lebensfreude)
+   ☀️ Pastell-Tag:  bunte Pastellpunkte, funkelnde Sternchen und ein paar zarte
+      Luftballons, die wellenförmig schräg durchs Bild schweben
+      (TürchenKalender-365-Lebensfreude)
 
    Regeln: nur transform/opacity (GPU), pointer-events: none, aria-hidden,
-   prefers-reduced-motion = ruhige statische Sterne, pausiert im Hintergrund-Tab.
+   prefers-reduced-motion = kein Funkeln, keine Sternschnuppen; Ballons und
+   Lichtpunkte schweben langsam weiter wie auf der Homepage. Ganz aus: `.fh-aus`
+   (Menü → Hintergrund-Animation). Pausiert im Hintergrund-Tab.
    Kein Inline-Style, kein externes Asset → läuft unter strengster CSP.
    ========================================================================== */
 
@@ -29,10 +32,7 @@
 }
 
 /* ---------- Welche Elemente in welcher Farbwelt ---------- */
-:root:not([data-theme='night']):not([data-theme='dark']) .fh-stars,
-:root:not([data-theme='night']):not([data-theme='dark']) .fh-spark,
-:root:not([data-theme='night']):not([data-theme='dark']) .fh-shoot,
-:root:not([data-theme='night']):not([data-theme='dark']) .fh-drift {
+:root:not([data-theme='night']):not([data-theme='dark']) .fh-shoot {
   display: none;
 }
 
@@ -158,17 +158,54 @@
   block-size: 5px;
 }
 
+/* ---------- ☀️ Pastellpunkte, Sternchen, Lichtpunkte am Tag ---------- */
+:root:not([data-theme='night']):not([data-theme='dark']) .fh-stars--far {
+  background-image:
+    radial-gradient(5px 5px at 28px 42px, rgb(251 113 133 / 62%) 0 3.5px, transparent 4.5px),
+    radial-gradient(4.5px 4.5px at 112px 152px, rgb(139 92 246 / 52%) 0 3.2px, transparent 4.2px),
+    radial-gradient(5.5px 5.5px at 204px 72px, rgb(245 158 11 / 62%) 0 4px, transparent 5px),
+    radial-gradient(4.5px 4.5px at 284px 196px, rgb(56 189 248 / 58%) 0 3.5px, transparent 4.5px),
+    radial-gradient(5px 5px at 362px 98px, rgb(16 185 129 / 52%) 0 3.5px, transparent 4.5px),
+    radial-gradient(4px 4px at 426px 242px, rgb(251 113 133 / 50%) 0 3px, transparent 4px),
+    radial-gradient(5.5px 5.5px at 78px 274px, rgb(56 189 248 / 55%) 0 3.8px, transparent 4.8px),
+    radial-gradient(4.5px 4.5px at 320px 308px, rgb(245 158 11 / 56%) 0 3.4px, transparent 4.4px);
+  background-size: 460px 340px;
+}
+:root:not([data-theme='night']):not([data-theme='dark']) .fh-stars--near {
+  background-image:
+    radial-gradient(6px 6px at 66px 88px, rgb(245 158 11 / 62%) 0 4px, transparent 5.2px),
+    radial-gradient(5.5px 5.5px at 224px 214px, rgb(251 113 133 / 58%) 0 3.8px, transparent 5px),
+    radial-gradient(6px 6px at 402px 124px, rgb(139 92 246 / 52%) 0 4px, transparent 5.2px),
+    radial-gradient(5px 5px at 522px 302px, rgb(16 185 129 / 54%) 0 3.6px, transparent 4.8px),
+    radial-gradient(5.5px 5.5px at 146px 374px, rgb(56 189 248 / 58%) 0 3.8px, transparent 5px),
+    radial-gradient(5.5px 5.5px at 588px 60px, rgb(251 113 133 / 52%) 0 3.8px, transparent 5px);
+}
+:root:not([data-theme='night']):not([data-theme='dark']) .fh-spark {
+  background-color: rgb(245 158 11 / 90%);
+}
+:root:not([data-theme='night']):not([data-theme='dark']) .fh-spark:is(.fh-spark--3, .fh-spark--4) {
+  background-color: rgb(251 113 133 / 90%);
+}
+:root:not([data-theme='night']):not([data-theme='dark']) .fh-drift {
+  inline-size: 6px;
+  block-size: 6px;
+  background: radial-gradient(circle, #fde68a 0%, #fb7185 55%, transparent 100%);
+  box-shadow: 0 0 12px rgb(251 113 133 / 42%);
+}
+
 /* ---------- ☀️ Pastell-Luftballons ---------- */
 .fh-balloon {
   inset-inline-start: 0;
-  inline-size: 22px;
-  block-size: 28px;
+  /* Klein mit Absicht: Sie gehören in den Hintergrund. Doppelt so groß zogen sie
+     am Schreibtisch den Blick auf sich. */
+  inline-size: 16px;
+  block-size: 21px;
   border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
   background:
     radial-gradient(circle at 34% 30%, rgb(255 255 255 / 75%) 0 12%, transparent 30%), currentcolor;
   box-shadow:
-    inset -3px -4px 6px rgb(30 36 72 / 10%),
-    0 6px 12px rgb(46 42 94 / 10%);
+    inset -2px -3px 4px rgb(30 36 72 / 10%),
+    0 4px 8px rgb(46 42 94 / 8%);
   opacity: 0;
 }
 .fh-balloon::after {
@@ -177,7 +214,7 @@
   inset-block-start: 100%;
   inset-inline-start: 50%;
   inline-size: 1px;
-  block-size: 22px;
+  block-size: 15px;
   background: linear-gradient(180deg, rgb(30 36 72 / 28%), transparent);
 }
 .fh-balloon--1 {
@@ -187,21 +224,21 @@
 .fh-balloon--2 {
   color: rgb(56 189 248 / 66%);
   inset-block-start: 92%;
-  inline-size: 18px;
-  block-size: 23px;
+  inline-size: 14px;
+  block-size: 18px;
 }
 .fh-balloon--3 {
   color: rgb(245 158 11 / 64%);
   inset-block-start: 70%;
-  inline-size: 16px;
-  block-size: 21px;
+  inline-size: 13px;
+  block-size: 17px;
 }
 .fh-balloon--4 {
   color: rgb(139 92 246 / 58%);
   inset-block-start: 96%;
 }
 
-/* ---------- Bewegung (nur wenn erwünscht) ---------- */
+/* ---------- Funkeln und Sternschnuppen (nur wenn erwünscht) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .fh-stars--near {
     animation: fh-breathe 7s ease-in-out infinite alternate;
@@ -228,37 +265,79 @@
   .fh-shoot--2 {
     animation: fh-shoot-rtl 23s ease-out 10s infinite;
   }
+}
 
-  .fh-drift--1 {
-    animation: fh-glide 46s linear -8s infinite;
-  }
-  .fh-drift--2 {
-    animation: fh-glide 58s linear -30s infinite;
-  }
-  .fh-drift--3 {
-    animation: fh-glide 52s linear -44s infinite reverse;
-  }
+/* ---------- Ruhiges Schweben (immer, außer ausgeschaltet) ----------
+   `!important` hebt die pauschale Regel in style.css auf, die bei
+   „weniger Bewegung" jede Animation auf 0,01 ms und einen Durchlauf kürzt. */
+.fh-drift--1 {
+  animation: fh-glide 46s linear -8s infinite !important;
+}
+.fh-drift--2 {
+  animation: fh-glide 58s linear -30s infinite !important;
+}
+.fh-drift--3 {
+  animation: fh-glide 52s linear -44s infinite reverse !important;
+}
 
-  .fh-balloon--1 {
-    animation: fh-float-ltr 38s ease-in-out -6s infinite;
-  }
-  .fh-balloon--2 {
-    animation: fh-float-rtl 46s ease-in-out -22s infinite;
-  }
-  .fh-balloon--3 {
-    animation: fh-float-ltr 52s ease-in-out -36s infinite;
-  }
-  .fh-balloon--4 {
-    animation: fh-float-rtl 42s ease-in-out -14s infinite;
-  }
+.fh-balloon--1 {
+  animation: fh-float-ltr 38s ease-in-out -6s infinite !important;
+}
+.fh-balloon--2 {
+  animation: fh-float-rtl 46s ease-in-out -22s infinite !important;
+}
+.fh-balloon--3 {
+  animation: fh-float-ltr 52s ease-in-out -36s infinite !important;
+}
+.fh-balloon--4 {
+  animation: fh-float-rtl 42s ease-in-out -14s infinite !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fh-shoot,
-  .fh-drift,
-  .fh-balloon {
+  .fh-shoot {
     display: none !important;
   }
+}
+
+/* Die Wege sind in `vw` gemessen: Am Schreibtisch sind sie vier Mal so lang wie
+   am Handy. Ohne längere Dauer eilten die Ballons dort mit 70 px pro Sekunde.
+   Die Abfrage ist wortgleich `DESKTOP_FACE_MEDIA` aus `stamm/core/viewport.ts`. */
+@media (min-width: 1201px),
+  (min-width: 901px) and (orientation: landscape),
+  (min-width: 769px) and (orientation: landscape) and (min-height: 521px) {
+  .fh-balloon--1 {
+    animation-duration: 96s !important;
+    animation-delay: -15s !important;
+  }
+  .fh-balloon--2 {
+    animation-duration: 118s !important;
+    animation-delay: -84s !important;
+  }
+  .fh-balloon--3 {
+    animation-duration: 130s !important;
+    animation-delay: -104s !important;
+  }
+  .fh-balloon--4 {
+    animation-duration: 106s !important;
+    animation-delay: -18s !important;
+  }
+  .fh-drift--1 {
+    animation-duration: 110s !important;
+  }
+  .fh-drift--2 {
+    animation-duration: 135s !important;
+  }
+  .fh-drift--3 {
+    animation-duration: 122s !important;
+  }
+}
+
+/* Ausgeschaltet: Punkte und Sterne bleiben als stilles Bild stehen. */
+.fh-sky.fh-aus > :is(.fh-shoot, .fh-drift, .fh-balloon) {
+  display: none !important;
+}
+.fh-sky.fh-aus > span {
+  animation: none !important;
 }
 
 .fh-sky.fh-paused > span {

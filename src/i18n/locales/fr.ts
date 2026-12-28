@@ -2465,6 +2465,8 @@ export const fr: TranslationDict = {
     toast: 'Thème : {{name}}',
     switchAria: 'Changer de thème (actuel : {{name}})',
     switchRow: 'Changer de thème (Jour / Nuit)',
+    skyOff: 'Désactiver l’animation de fond',
+    skyOn: 'Activer l’animation de fond',
   },
   weg: {
     eyebrow: 'Le parcours · Compris en 5 étapes',

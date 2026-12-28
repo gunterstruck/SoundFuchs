@@ -2896,6 +2896,8 @@ export const de: TranslationDict = {
     toast: 'Farbwelt: {{name}}',
     switchAria: 'Farbwelt wechseln (aktuell {{name}})',
     switchRow: 'Farbwelt wechseln (Tag / Nacht)',
+    skyOff: 'Hintergrund-Animation ausschalten',
+    skyOn: 'Hintergrund-Animation einschalten',
   },
   weg: {
     eyebrow: 'Der Weg · In 5 Schritten verstanden',
