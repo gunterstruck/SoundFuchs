@@ -51,6 +51,7 @@ import { createServer } from 'node:net';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { oeffneMaschine } from './startweg.mjs';
 import { schreibeKlang } from './klang.mjs';
 
 const require = createRequire(import.meta.url);
@@ -481,7 +482,19 @@ try {
    * ihren Worten, mit ihrem Bild) und dass der alte Dialog NICHT aufgeht. Nur
    * das zweite zu prüfen hieße, ein Verschwinden zu messen statt eines Orts.
    */
-  await page.waitForTimeout(3000);
+  // Gewartet wird auf den Satz, nicht auf die Uhr: Gespeichert ist das Ergebnis
+  // früher als gezeigt. Drei feste Sekunden reichten mal und mal nicht — dann
+  // fielen 15, 19 und 25 durch, während 20 dasselbe Ergebnis schon vorfand.
+  await page
+    .waitForFunction(
+      () =>
+        document.body.classList.contains('tiefe-maschine') &&
+        (document.querySelector('.maschine-ergebnissatz')?.getBoundingClientRect().height ?? 0) > 0,
+      null,
+      { timeout: 20000 }
+    )
+    .catch(() => {});
+  await page.waitForTimeout(1500);
   const ergebnisort = await page.evaluate(() => {
     const dialog = document.getElementById('diagnosis-modal');
     const sichtbar = (el) =>
@@ -1039,48 +1052,20 @@ try {
   // eingeklappt, Bestand unsichtbar. Verlauf und Ergebnis liegen darin.
   await inDieTiefe();
 
-  // Die Ansichtstiefe von hinter dem Scharnier stellen, nicht davor.
+  // Basis/Profi wird HINTER dem Scharnier gestellt.
   //
-  // Diese Zeile ist zweimal umgezogen, und beide Male aus demselben Grund: Es
-  // gibt zwei Umschalter für dieselbe Sache — die Pille oben und den großen
-  // Umschalter im Einstellungen-Dialog. `main.ts` verdrahtet beide gemeinsam
-  // (`.view-level-btn[data-level]`), ein Zustand mit zwei Anzeigen.
+  // Diese Zeile ist viermal umgezogen, immer mit dem Schalter: Pille oben,
+  // Dialog, Kopfstreifen vor dem Scharnier — und seit SoundFuchs 2.1 steht der
+  // Kopfstreifen nur noch in der Tiefe. Auf der Startseite gibt es ihn mit
+  // Absicht nicht; wer dort danach tippt, wartet auf einen verborgenen Knopf.
   //
-  // Erst traf `.first()` die Pille. Dann zog die Pille in den Kopfstreifen,
-  // und `.first()` fand die verborgene Kopie im Dialog — daraufhin stand hier
-  // `#depth-switch`. Jetzt gehört `#depth-switch` dem Stamm und liegt VOR dem
-  // Scharnier; während der Prüfweg läuft, ist `#app` auf `visibility: hidden`,
-  // und ein unsichtbarer Knopf lässt sich nicht drücken.
-  //
-  // Der Umschalter, der hier zählt, ist deshalb der im Dialog: Er liegt hinter
-  // dem Scharnier, dort, wo der Prüfweg stattfindet. Der Zustand ist derselbe.
-  // Der Weg führt durch das Scharnier — und wieder zurück.
-  //
-  // Diese Zeile ist zum dritten Mal umgezogen, und jedes Mal aus demselben
-  // Grund: Es gibt zwei Umschalter für dieselbe Sache, die Pille oben und den
-  // großen Umschalter im Einstellungen-Dialog. `main.ts` verdrahtet beide
-  // gemeinsam — ein Zustand, zwei Anzeigen.
-  //
-  // Erst traf `.first()` die Pille. Dann zog die Pille in den Kopfstreifen,
-  // und `.first()` fand die verborgene Kopie im Dialog; daraufhin stand hier
-  // `#depth-switch`. Jetzt gehört `#depth-switch` dem Stamm und liegt VOR dem
-  // Scharnier: Solange der Prüfweg läuft, steht `#app` auf
-  // `visibility: hidden`, und ein unsichtbarer Knopf lässt sich nicht drücken.
-  //
-  // Der Umweg über den Dialog war der nächste Versuch und scheiterte an einer
-  // Rundlauf-Bedingung: „Einstellungen" steht in der Fußzeile nur auf Profi —
-  // also genau auf der Stufe, die hier erst eingeschaltet werden soll.
-  //
-  // Damit ist das hier kein Behelf mehr, sondern die Sache selbst: Basis/Profi
-  // gilt für die ganze Anwendung und wird auf der Kartenebene gestellt. Der
-  // Lauf geht deshalb hinaus, stellt um und kommt zurück — und misst dabei das
-  // Scharnier in beide Richtungen mit.
+  // Der Rückweg auf die Startseite wird trotzdem mitgemessen, wie bisher: Der
+  // Lauf geht einmal hinaus und kommt zurück.
   await page.locator('.tiefe-zurueck').click({ force: true });
   await page.waitForTimeout(900);
+  await inDieTiefe();
   await page.locator('#depth-switch .view-level-btn[data-level="expert"]').click();
   await page.waitForTimeout(1200);
-  await inDieTiefe();
-  await page.waitForTimeout(800);
 
   /**
    * Tippen, wenn es etwas zu tippen gibt — sonst weitergehen.
@@ -1452,8 +1437,7 @@ try {
    * Geprüft wird die Zeichenregel, nicht die Prüfstrecke; die steht in den
    * Nummern 1–14 und ist dort schon gemessen.
    *
-   * Danach wird neu geladen und über die Suche wieder hineingegangen — das ist
-   * der Weg des Nutzers und derselbe, den die Nummern 26 und 27 belegen.
+   * Danach wird neu geladen und über die Startseite wieder hineingegangen.
    */
   const zweiteAbgelegt = await page.evaluate(async () => {
     const db = await new Promise((r, j) => {
@@ -1487,14 +1471,16 @@ try {
   let streifen = { da: false, grund: 'zweite Prüfung nicht ablegbar' };
   if (zweiteAbgelegt) {
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(7000);
-    await page.fill('#global-search', 'Pumpe 17');
-    await page.waitForTimeout(1200);
-    const treffer = page.locator('.search-hit[data-art="maschine"]').first();
-    if (await treffer.count()) {
-      await treffer.click({ timeout: 4000 }).catch(() => {});
-      await page.waitForTimeout(3500);
-    }
+    // Der Weg des Nutzers: seine Zeile auf der Startseite. Bis 2.1 stand hier
+    // die Suche der Kopfleiste; die gibt es draußen nicht mehr (in der Tiefe
+    // schon — dort messen sie die Nummern 26 und 27).
+    await oeffneMaschine(page, 'Pumpe 17').catch(() => {});
+    // Die Kurve wird nachgereicht, sobald die Prüfungen gelesen sind. Auf sie
+    // warten und nicht auf die Uhr: Nach 3,5 s stand sie mal da und mal nicht.
+    await page
+      .locator('.maschine-verlaufsbild')
+      .waitFor({ state: 'visible', timeout: 15000 })
+      .catch(() => {});
     streifen = await page.evaluate(() => {
       const kasten = (el) => (el ? el.getBoundingClientRect() : null);
       const bild = kasten(document.querySelector('.maschine-verlaufsbild'));

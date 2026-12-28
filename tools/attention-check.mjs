@@ -61,10 +61,9 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { writeFileSync, mkdtempSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { tmpdir } from 'node:os';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { insCockpit, maschineAnlegen, oeffneMaschine } from './startweg.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -133,10 +132,19 @@ const BUDGET = {
    *
    * Angehoben um genau eins. Wer den nächsten Reiter anhängt, sieht wieder rot
    * und muss wieder begründen — das ist die einzige Aufgabe dieser Zahl.
+   *
+   * ── 28.12.2026: +1 für den Fuchskopf in der Kopfleiste ──────────────────
+   *
+   * SoundFuchs 2.1 hat aus dem Zeichen links oben einen Knopf gemacht
+   * (`#brand-fox`): Er wechselt zwischen Tag und Sternennacht. Vorher stand
+   * dort dasselbe Bild ohne Funktion — es ist also kein Platz verbraucht
+   * worden, aber ein Bedienelement dazugekommen. Gemessen am Schreibtisch 17,
+   * 19 und 33 gegen 16, 18 und 32. `einstellungenExperte` hielt sein Budget
+   * (gemessen 53) und bleibt, wo es ist.
    */
-  erstbild: 16,
-  schritteOffen: 18,
-  einstellungenBasis: 32,
+  erstbild: 17,
+  schritteOffen: 19,
+  einstellungenBasis: 33,
   einstellungenExperte: 55,
 };
 
@@ -346,13 +354,13 @@ let chromium;
  * Hinter das Scharnier.
  *
  * Die meisten Blöcke hier messen die bisherige SoundFuchs-Oberfläche —
- * Leerzustand, Standort anlegen, Beispieldaten, Import. Sie liegt seit dem
+ * Leerzustand, Standort anlegen, Einstellungen. Sie liegt seit dem
  * 16.08.2026 hinter dem Scharnier (§0h) und ist beim Start verborgen; ohne
  * diesen Griff misst jeder von ihnen ein `display: none` und meldet, dass
  * alles fehlt.
  *
- * Der Block „Stamm und Scharnier" ist die Ausnahme: Er misst die Kartenebene
- * selbst und muss draußen bleiben.
+ * Der Block „Stamm und Scharnier" ist die Ausnahme: Er misst die Startseite
+ * selbst und muss draußen bleiben — ebenso alles, was über `startweg.mjs` geht.
  */
 /**
  * Die Beispieldaten draußen lassen.
@@ -372,20 +380,8 @@ async function ohneBeispieldaten(page) {
   await page.addInitScript(() => localStorage.setItem('sf_beispieldaten_abgelehnt', 'ja'));
 }
 
-async function inDieTiefe(page, { profi = false } = {}) {
+async function inDieTiefe(page) {
   await page.waitForTimeout(2500);
-  // Basis/Profi gilt für die ganze Anwendung und wird auf der Kartenebene
-  // gestellt — also hier, bevor die Tür aufgeht. Vorher traf ein
-  // `.view-level-btn[data-level="expert"]` per `.first()` immer die Pille in
-  // der Kopfzeile; die liegt jetzt im Stamm und ruht, solange die Tiefe offen
-  // ist. Umgekehrt herum ist es kein Behelf, sondern der Weg selbst.
-  if (profi) {
-    await page
-      .locator('#depth-switch .view-level-btn[data-level="expert"]')
-      .click({ force: true })
-      .catch(() => {});
-    await page.waitForTimeout(700);
-  }
   await page.evaluate(() => {
     const tiefe = document.getElementById('zanobo-tiefe');
     if (!tiefe) return;
@@ -732,232 +728,131 @@ try {
     pruefe(inListe, 'Standort: der angelegte Standort erscheint nicht an seiner Maschine');
 
     // ═════════════════════════════════════════════════════════════════════
-    // DIE STANDORTKARTE
+    // VON DER STARTSEITE IN DIE MASCHINE, UND EBENE FÜR EBENE ZURÜCK
     //
-    // Sie läuft im selben Fenster weiter, weil sie den eben angelegten Standort
-    // braucht. Geprüft wird die Kette, nicht das Aussehen:
+    // Läuft im selben Fenster weiter, weil der Block den eben angelegten
+    // Standort braucht. Geprüft wird die Kette, nicht das Aussehen:
     //
-    //   Menüzeile → Karte → Marker → Standortblatt → Maschinenansicht
+    //   Startseite → Maschinenzeile → Maschine → ihr Standort → Startseite
     //
-    // Jedes Glied kann still reißen. Der Marker etwa hängt daran, dass beim
-    // Anlegen Koordinaten aus der PLZ gefallen sind; fehlen sie, ist die Karte
-    // leer und sagt es nicht. Und die Quellenangabe der Kacheln ist keine
-    // Höflichkeit, sondern Bedingung der Nutzung — verschwindet sie, benutzen
-    // wir die Kacheln unzulässig, und niemandem fällt es auf.
-    //
-    // Die Kacheln selbst kommen aus dem Netz und dürfen fehlen; geprüft wird
-    // deshalb Leaflets Aufbau, nicht das Bild.
+    // Bis zum 28.12.2026 begann sie auf der Landkarte: Menüzeile, Marker,
+    // Popup, klickbarer Standortname. SoundFuchs 2.1 („Maschine zuerst") hat
+    // die Karte von der Startseite genommen; Marker, Kartengründe und Popup
+    // haben damit keinen Gegenstand mehr. Was dahinter lag, gibt es noch — und
+    // wird hier mit denselben Fragen gemessen wie vorher.
     let zeileDa = false;
-    let markerZahl = 0;
-    let gruende = 0;
-    let grundVorgabe = '';
-    let gebiete = 0;
-    let quelle = '';
-    let blattDa = false;
-    let maschineImBlatt = false;
-    let karteZu = false;
-    let scharnierIstKnopf = false;
-    let scharnierOeffnet = false;
+    let zurueckAufStart = false;
     let standort = null;
     let maschinenebene = null;
-    let zurueckImStandort = false;
+    let zeileFuehrtRein = false;
 
     if (inListe) {
-      await page.locator('#btn-info').click();
-      await page.waitForTimeout(700);
-      const zeile = page.locator('.info-sheet-row[data-karte]');
-      zeileDa = await zeile.isVisible().catch(() => false);
+      // Neu laden: Der Bestand oben wurde von innen geöffnet. Ab hier geht der
+      // Lauf wie ein Mensch, und der fängt auf der Startseite an.
+      await page.reload({ waitUntil: 'networkidle' });
+      zeileDa = await oeffneMaschine(page, 'Pumpe 17')
+        .then(() => true)
+        .catch(() => false);
+      await page.waitForTimeout(1600);
 
       if (zeileDa) {
-        await zeile.click();
-        // Leaflet wird erst jetzt geholt.
-        await page.waitForTimeout(2500);
-
-        markerZahl = await page.locator('#map .leaflet-marker-icon').count();
-        // Der Kartenstil steht als Auswahlfeld in der Seitenleiste, wie im
-        // Stamm — bis zum 16.08.2026 waren es drei Pillen aus einer älteren
-        // TourFuchs-Fassung.
-        gruende = await page.locator('#basemap-select option').count();
-        grundVorgabe = await page
-          .locator('#basemap-select')
-          .inputValue()
-          .catch(() => '');
-        // Die Postleitzahlgebiete als Flächen — das „Deutschlandbild". Zehn
-        // einstellige Gebiete auf der Übersichtsstufe. Ohne sie wäre die Karte
-        // wieder nur Kacheln mit Punkten darauf.
-        gebiete = await page.locator('#map path.leaflet-interactive').count();
-        quelle = await page
-          .locator('#map .leaflet-control-attribution')
-          .first()
-          .innerText()
-          .catch(() => '');
-
-        if (markerZahl > 0) {
-          await page.locator('#map .leaflet-marker-icon').first().click();
-          await page.waitForTimeout(900);
-          blattDa = await page
-            .locator('.leaflet-popup-content .popup-customer')
-            .isVisible()
-            .catch(() => false);
-
-          // DAS SCHARNIER
-          //
-          // Der Auftraggeber hat den Übergang an genau einem Element
-          // festgemacht: dem klickbaren Namen. Deshalb wird hier nicht
-          // geprüft, dass irgendwo der Name steht, sondern dass er ein KNOPF
-          // ist — eine Überschrift mit `onclick` sähe gleich aus, wäre für
-          // Tastatur und Vorlesewerkzeuge aber keine Tür.
-          scharnierIstKnopf =
-            (await page.evaluate(
-              () => document.querySelector('.popup-customer .popup-scharnier')?.tagName ?? ''
-            )) === 'BUTTON';
-
-          const reihe = page.locator('.popup-customer .rl-row', { hasText: 'Pumpe 17' }).first();
-          maschineImBlatt = await reihe.isVisible().catch(() => false);
-
-          if (scharnierIstKnopf) {
-            await page.locator('.popup-customer .popup-scharnier').first().click();
-            await page.waitForTimeout(1200);
-            scharnierOeffnet = await page.evaluate(() =>
-              document.body.classList.contains('tiefe-offen')
+        maschinenebene = await page.evaluate(() => {
+          const sichtbar = (e) => {
+            const cs = getComputedStyle(e);
+            return (
+              cs.display !== 'none' &&
+              cs.visibility !== 'hidden' &&
+              e.getBoundingClientRect().height > 0
             );
+          };
+          const tiefe = document.getElementById('zanobo-tiefe');
+          const aktion = document.querySelector('.maschine-aktion');
+          const kasten = aktion?.getBoundingClientRect();
+          return {
+            drin: document.body.classList.contains('tiefe-maschine'),
+            // Kein Auswahlfenster für eine bereits gewählte Maschine.
+            fenster: [...document.querySelectorAll('.modal')].filter(
+              (m) => getComputedStyle(m).display !== 'none'
+            ).length,
+            // Der Bestand gehört nicht in den Arbeitskontext — weder ins Bild
+            // noch in den Tab-Weg.
+            bestandszeilen: [...document.querySelectorAll('.machine-item')].filter(sichtbar).length,
+            fokussierbar: [
+              ...tiefe.querySelectorAll(
+                'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])'
+              ),
+            ].filter(sichtbar).length,
+            // Genau EINE dominante Handlung.
+            primaer: [...tiefe.querySelectorAll('button.primary')].filter(sichtbar).length,
+            // Und sie steht ohne Scrollen im Bild.
+            ohneScrollen: kasten ? kasten.bottom <= window.innerHeight : false,
+            urteil: document.querySelector('.maschine-lage')?.textContent?.trim() ?? '',
+          };
+        });
 
-            // DIE STANDORTANSICHT
-            //
-            // Der Auftraggeber hat aufgezählt, was sie enthalten muss: Name und
-            // Adresse, alle Maschinen, „Neue Maschine anlegen". Geprüft wird
-            // die Aufzählung und nicht das Aussehen — ein Kasten, der schön ist
-            // und die Maschinen nicht zeigt, ist keine Standortansicht.
-            standort = await page.evaluate(() => {
-              const a = document.getElementById('standort-ansicht');
-              if (!a || getComputedStyle(a).display === 'none') return null;
-              return {
-                titel: a.querySelector('h2')?.textContent?.trim() ?? '',
-                adresse: a.querySelector('.standort-adresse')?.textContent?.trim() ?? '',
-                maschinen: a.querySelectorAll('.standort-maschine').length,
-                anlegen: Boolean(a.querySelector('.standort-neue-maschine')),
-                // Der alte Rumpf gehört auf diese Ebene nicht ins Bild.
-                rumpfWeg:
-                  getComputedStyle(document.querySelector('.zanobo-tiefe > .container')).display ===
-                  'none',
-              };
-            });
+        // Eine Stufe zurück: der Standort. Einen eigenen Eingang für Standorte
+        // hat die Startseite nicht; dieser Rückweg ist der, den es gibt.
+        await page
+          .locator('.tiefe-zurueck')
+          .click({ timeout: 8000 })
+          .catch(() => {});
+        await page.waitForTimeout(1200);
 
-            // Eine Ebene tiefer und auf demselben Weg zurück.
-            //
-            // Der Tipp auf eine Maschinenzeile führt seit dem Umbau der
-            // Nutzerreise DIREKT in die Arbeitsebene der Maschine — kein
-            // Fenster mehr, in dem man dieselbe Maschine noch einmal wählt.
-            if (standort?.maschinen) {
-              await page
-                .locator('.standort-maschine')
-                .first()
-                .click({ force: true })
-                .catch(() => {});
-              await page.waitForTimeout(1600);
-              maschinenebene = await page.evaluate(() => {
-                const sichtbar = (e) => {
-                  const cs = getComputedStyle(e);
-                  return (
-                    cs.display !== 'none' &&
-                    cs.visibility !== 'hidden' &&
-                    e.getBoundingClientRect().height > 0
-                  );
-                };
-                const tiefe = document.getElementById('zanobo-tiefe');
-                const aktion = document.querySelector('.maschine-aktion');
-                const kasten = aktion?.getBoundingClientRect();
-                return {
-                  drin: document.body.classList.contains('tiefe-maschine'),
-                  // Kein Auswahlfenster für eine bereits gewählte Maschine.
-                  fenster: [...document.querySelectorAll('.modal')].filter(
-                    (m) => getComputedStyle(m).display !== 'none'
-                  ).length,
-                  // Der Bestand gehört nicht in den Arbeitskontext — weder ins
-                  // Bild noch in den Tab-Weg.
-                  bestandszeilen: [...document.querySelectorAll('.machine-item')].filter(sichtbar)
-                    .length,
-                  fokussierbar: [
-                    ...tiefe.querySelectorAll(
-                      'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])'
-                    ),
-                  ].filter(sichtbar).length,
-                  // Genau EINE dominante Handlung.
-                  primaer: [...tiefe.querySelectorAll('button.primary')].filter(sichtbar).length,
-                  // Und sie steht ohne Scrollen im Bild.
-                  ohneScrollen: kasten ? kasten.bottom <= window.innerHeight : false,
-                  urteil: document.querySelector('.maschine-lage')?.textContent?.trim() ?? '',
-                };
-              });
+        // DIE STANDORTANSICHT
+        //
+        // Der Auftraggeber hat aufgezählt, was sie enthalten muss: Name und
+        // Adresse, alle Maschinen, „Neue Maschine anlegen". Geprüft wird die
+        // Aufzählung und nicht das Aussehen — ein Kasten, der schön ist und die
+        // Maschinen nicht zeigt, ist keine Standortansicht.
+        standort = await page.evaluate(() => {
+          const a = document.getElementById('standort-ansicht');
+          if (!a || getComputedStyle(a).display === 'none') return null;
+          return {
+            titel: a.querySelector('h2')?.textContent?.trim() ?? '',
+            adresse: a.querySelector('.standort-adresse')?.textContent?.trim() ?? '',
+            maschinen: a.querySelectorAll('.standort-maschine').length,
+            anlegen: Boolean(a.querySelector('.standort-neue-maschine')),
+            // Der alte Rumpf gehört auf diese Ebene nicht ins Bild.
+            rumpfWeg:
+              getComputedStyle(document.querySelector('.zanobo-tiefe > .container')).display ===
+              'none',
+          };
+        });
 
-              await page
-                .locator('.tiefe-zurueck')
-                .click({ force: true })
-                .catch(() => {});
-              await page.waitForTimeout(1000);
-              // Zurück muss im Standort landen: Der Weg herein führte über ihn.
-              zurueckImStandort = await page.evaluate(
-                () =>
-                  !document.body.classList.contains('tiefe-maschine') &&
-                  getComputedStyle(document.getElementById('standort-ansicht')).display !== 'none'
-              );
-            }
-
-            // Wieder heraus, damit der nächste Griff die Karte vorfindet.
-            await page
-              .locator('.tiefe-zurueck')
-              .click({ force: true })
-              .catch(() => {});
-            await page.waitForTimeout(900);
-          }
-
-          // Nur weitermessen, wenn wir wirklich wieder auf der Karte stehen.
-          //
-          // Ohne diese Zeile stirbt der Lauf mit einem Stapelabzug, sobald der
-          // Rückweg klemmt: Der Marker ist dann von der Tiefe verdeckt, und
-          // Playwright wartet 30 Sekunden auf ihn. Beim Falsifizieren des
-          // Rückwegs ist genau das passiert — statt dreier Befunde kam ein
-          // „TimeoutError", und der zeigt auf die falsche Stelle.
-          const wiederAufDerKarte = await page.evaluate(
-            () => !document.body.classList.contains('tiefe-offen')
+        // Und aus dem Standort wieder in die Maschine — direkt, ohne ein
+        // Fenster, in dem man dieselbe Maschine noch einmal wählt.
+        if (standort?.maschinen) {
+          await page
+            .locator('.standort-maschine')
+            .first()
+            .click({ timeout: 8000 })
+            .catch(() => {});
+          await page.waitForTimeout(1400);
+          zeileFuehrtRein = await page.evaluate(() =>
+            document.body.classList.contains('tiefe-maschine')
           );
-
-          if (maschineImBlatt && wiederAufDerKarte) {
-            await page
-              .locator('#map .leaflet-marker-icon')
-              .first()
-              .click({ force: true })
-              .catch(() => {});
-            await page.waitForTimeout(900);
-            await page
-              .locator('.popup-customer .rl-row', { hasText: 'Pumpe 17' })
-              .first()
-              .click({ force: true })
-              .catch(() => {});
-            await page.waitForTimeout(1200);
-            karteZu = await page.evaluate(() => document.body.classList.contains('tiefe-offen'));
-          }
+          await page
+            .locator('.tiefe-zurueck')
+            .click({ timeout: 8000 })
+            .catch(() => {});
+          await page.waitForTimeout(1000);
         }
+
+        await page
+          .locator('.tiefe-zurueck')
+          .click({ timeout: 8000 })
+          .catch(() => {});
+        await page.waitForTimeout(900);
+        zurueckAufStart = await page.evaluate(
+          () =>
+            !document.body.classList.contains('tiefe-offen') &&
+            (document.querySelector('.sf-machine-row')?.getBoundingClientRect().height ?? 0) > 0
+        );
       }
     }
 
-    console.log('\n=== Standortkarte ===');
-    console.log(`Menüzeile „Standortkarte" ${zeileDa ? 'sichtbar' : 'FEHLT'}`);
-    console.log(`Marker auf der Karte      ${markerZahl}`);
-    console.log(`Kartengründe              ${gruende}`);
-    console.log(`Voreingestellter Grund    ${grundVorgabe || '(leer)'}`);
-    console.log(`PLZ-Gebiete (Flächen)     ${gebiete}`);
-    console.log(
-      `Quellenangabe             ${quelle.replace(/\s+/g, ' ').slice(0, 60) || '(leer)'}`
-    );
-    console.log(`Standort-Popup            ${blattDa ? 'sichtbar' : 'NICHT sichtbar'}`);
-    console.log(`Name ist ein Knopf        ${scharnierIstKnopf ? 'ja' : 'NEIN'}`);
-    console.log(`Name öffnet die Tiefe     ${scharnierOeffnet ? 'ja' : 'NEIN'}`);
-    console.log(`Standortansicht           ${standort ? standort.titel : 'FEHLT'}`);
-    console.log(`  Adresse                 ${standort?.adresse || '(leer)'}`);
-    console.log(`  Maschinen darin         ${standort?.maschinen ?? 0}`);
-    console.log(`  „Neue Maschine anlegen" ${standort?.anlegen ? 'ja' : 'NEIN'}`);
-    console.log(`  alter Rumpf verdeckt    ${standort?.rumpfWeg ? 'ja' : 'NEIN'}`);
+    console.log('\n=== Von der Startseite in die Maschine ===');
+    console.log(`Zeile öffnet die Maschine ${zeileDa ? 'ja' : 'NEIN'}`);
     console.log(`Maschinenebene erreicht   ${maschinenebene?.drin ? 'ja' : 'NEIN'}`);
     console.log(`  Urteil                  ${maschinenebene?.urteil || '(leer)'}`);
     console.log(`  offene Fenster          ${maschinenebene?.fenster ?? '—'} (erwartet 0)`);
@@ -965,58 +860,18 @@ try {
     console.log(`  fokussierbar            ${maschinenebene?.fokussierbar ?? '—'}`);
     console.log(`  Primäraktionen          ${maschinenebene?.primaer ?? '—'} (erwartet 1)`);
     console.log(`  ohne Scrollen sichtbar  ${maschinenebene?.ohneScrollen ? 'ja' : 'NEIN'}`);
-    console.log(`Zurück landet im Standort ${zurueckImStandort ? 'ja' : 'NEIN'}`);
-    console.log(`Maschine im Popup         ${maschineImBlatt ? 'sichtbar' : 'NICHT sichtbar'}`);
-    console.log(`Maschinenzeile führt rein ${karteZu ? 'ja' : 'nein'}`);
+    console.log(`Eine Stufe zurück         ${standort ? standort.titel : 'KEIN Standort'}`);
+    console.log(`  Adresse                 ${standort?.adresse || '(leer)'}`);
+    console.log(`  Maschinen darin         ${standort?.maschinen ?? 0}`);
+    console.log(`  „Neue Maschine anlegen" ${standort?.anlegen ? 'ja' : 'NEIN'}`);
+    console.log(`  alter Rumpf verdeckt    ${standort?.rumpfWeg ? 'ja' : 'NEIN'}`);
+    console.log(`Zeile dort führt rein     ${zeileFuehrtRein ? 'ja' : 'NEIN'}`);
+    console.log(`Zurück auf der Startseite ${zurueckAufStart ? 'ja' : 'NEIN'}`);
 
-    pruefe(zeileDa, 'Karte: die Menüzeile fehlt, obwohl ein verorteter Standort da ist');
-    pruefe(gebiete >= 10, `Karte: nur ${gebiete} Postleitzahlgebiete — das Deutschlandbild fehlt`);
-    pruefe(
-      markerZahl > 0,
-      'Karte: kein Marker — der Standort ist ohne Koordinaten angelegt worden'
-    );
-    pruefe(gruende === 3, `Karte: ${gruende} statt 3 Kartengründe (Hell · Standard · Satellit)`);
-    pruefe(
-      grundVorgabe === 'standard',
-      `Karte: der Grund steht auf „${grundVorgabe}" statt auf „standard" — der Stamm stellt OSM voreinstellt, nicht CARTO`
-    );
-    pruefe(
-      quelle.includes('OpenStreetMap'),
-      'Karte: die Quellenangabe der Kacheln fehlt — sie ist Bedingung der Nutzung, kein Schmuck'
-    );
-    pruefe(blattDa, 'Karte: der Marker öffnet kein Standort-Popup — er tut nichts');
-    pruefe(
-      scharnierIstKnopf,
-      'Scharnier: der Maschinenstandortname ist kein Knopf — der Übergang hängt genau an ihm'
-    );
-    pruefe(scharnierOeffnet, 'Scharnier: der Name lässt sich drücken, führt aber nirgendwohin');
-    pruefe(
-      Boolean(standort?.titel),
-      'Standortansicht: hinter dem Scharnier steht kein Maschinenstandortname'
-    );
-    pruefe(
-      Boolean(standort?.adresse),
-      'Standortansicht: die Adresse fehlt — sie gehört laut Vorgabe dazu'
-    );
-    pruefe(
-      standort?.adresse?.includes('Industriestraße 12'),
-      'Standortansicht: die optionale Straße wurde nicht gespeichert oder nicht angezeigt'
-    );
-    pruefe(
-      (standort?.maschinen ?? 0) > 0,
-      'Standortansicht: sie zeigt keine Maschinen, obwohl an diesem Standort eine steht'
-    );
-    pruefe(
-      Boolean(standort?.anlegen),
-      'Standortansicht: „Neue Maschine anlegen" fehlt — die Handlung dieser Ebene'
-    );
-    pruefe(
-      Boolean(standort?.rumpfWeg),
-      'Standortansicht: die bisherige Oberfläche steht daneben — zwei Ebenen zugleich im Bild'
-    );
+    pruefe(zeileDa, 'Startseite: die Zeile der Maschine fehlt oder führt nicht hinein');
     pruefe(
       Boolean(maschinenebene?.drin),
-      'Standortansicht: eine Maschinenzeile führt nicht in die Arbeitsebene der Maschine'
+      'Startseite: die Zeile führt nicht auf die Maschinenebene'
     );
     pruefe(
       maschinenebene?.fenster === 0,
@@ -1039,11 +894,31 @@ try {
       'Maschinenebene: die Primäraktion steht nicht ohne Scrollen im Bild'
     );
     pruefe(
-      zurueckImStandort,
-      'Scharnier: aus der Maschine führt der Weg zurück nicht in den Standort, aus dem man kam'
+      Boolean(standort?.titel),
+      'Standortansicht: der Rückweg aus der Maschine führt nicht in ihren Standort'
     );
-    pruefe(maschineImBlatt, 'Karte: das Standort-Popup zeigt seine Maschinen nicht');
-    pruefe(karteZu, 'Karte: der Tipp auf eine Maschine führt nicht in die Maschinenansicht');
+    pruefe(
+      Boolean(standort?.adresse),
+      'Standortansicht: die Adresse fehlt — sie gehört laut Vorgabe dazu'
+    );
+    pruefe(
+      standort?.adresse?.includes('Industriestraße 12'),
+      'Standortansicht: die optionale Straße wurde nicht gespeichert oder nicht angezeigt'
+    );
+    pruefe(
+      (standort?.maschinen ?? 0) > 0,
+      'Standortansicht: sie zeigt keine Maschinen, obwohl an diesem Standort eine steht'
+    );
+    pruefe(
+      Boolean(standort?.anlegen),
+      'Standortansicht: „Neue Maschine anlegen" fehlt — die Handlung dieser Ebene'
+    );
+    pruefe(
+      Boolean(standort?.rumpfWeg),
+      'Standortansicht: die bisherige Oberfläche steht daneben — zwei Ebenen zugleich im Bild'
+    );
+    pruefe(zeileFuehrtRein, 'Standortansicht: eine Maschinenzeile führt nicht in die Maschine');
+    pruefe(zurueckAufStart, 'Rückweg: er endet nicht auf der Startseite mit ihrer Maschinenliste');
 
     await ctx.close();
   }
@@ -1052,19 +927,23 @@ try {
   // DER WEG HINEIN — aus dem Zustand, in dem jemand wirklich anfängt
   //
   // Dieser Block hat einen konkreten Anlass. Am 15.08.2026 schickte der
-  // Auftraggeber einen Screenshot: Basis-Stufe, eine Maschine, kein Standort —
-  // und die Frage, wo denn das Deutschlandbild bleibe. Nachgemessen war die
-  // Antwort unangenehm: In genau dieser Lage war die Karte nicht erreichbar,
-  // und auch auf Profi nicht, weil sie einen Standort voraussetzte, den nur die
-  // ebenfalls versteckten Beispieldaten geliefert hätten.
+  // Auftraggeber einen Screenshot aus dem Anfangszustand, und der versprochene
+  // Einstieg war von dort nicht erreichbar. Ein Weg, den es nur gibt, wenn man
+  // ihn schon gegangen ist, ist keiner.
   //
-  // Die Regel dahinter — „kein Knopf auf ein leeres graues Feld" — war
-  // richtig und ist anderswo mehrfach nützlich gewesen. Falsch war ihre
-  // Anwendung: Sie mauerte die Tür zu, statt das Feld zu füllen. Ein Weg, den
-  // es nur gibt, wenn man ihn schon gegangen ist, ist keiner.
+  // Damals ging es um die Landkarte. Seit SoundFuchs 2.1 heißt der Einstieg
+  // „Maschine zuerst", und die Karte steht nicht mehr auf der Startseite. Die
+  // Lage ist dieselbe geblieben — leerer Bestand, Voreinstellung —, und sie ist
+  // weiter die einzige, die JEDER durchläuft. Gefragt wird deshalb:
   //
-  // Deshalb wird hier nicht ein Knopf geprüft, sondern eine Lage: der
-  // Anfangszustand. Er ist der einzige, den JEDER durchläuft.
+  //   1. Führt von der Begrüßung ein Tipp ins Cockpit, und steht dort genau
+  //      EINE Haupthandlung, ohne zu scrollen?
+  //   2. Passt das Anlegen-Fenster auf ein Handy, und steht die Maschine
+  //      danach wirklich da?
+  //   3. Öffnet jede Zeile im Menü etwas? Eine Zeile, die auf ein leeres
+  //      Fenster führt, ist schlimmer als keine.
+  //   4. Bleibt der Start bei sich? 2.1 verspricht „keine externen
+  //      Kartenkacheln beim Start" — also keine einzige fremde Adresse.
   {
     const ctx = await browser.newContext({
       viewport: FORMATE[0].viewport,
@@ -1073,223 +952,222 @@ try {
       locale: 'de-DE',
     });
     const page = await ctx.newPage();
-    await ohneBeispieldaten(page);
+    const fremd = new Set();
+    page.on('request', (anfrage) => {
+      const adresse = new URL(anfrage.url());
+      if (adresse.protocol.startsWith('http') && adresse.hostname !== 'localhost')
+        fremd.add(adresse.hostname);
+    });
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
-    const standortSuchhinweisBeimStart = await page
-      .locator('.search-create-site')
-      .isVisible()
-      .catch(() => false);
-    await inDieTiefe(page);
-    await page.waitForTimeout(2000);
-    const standortSuchhinweisGeschlossen = !(await page
-      .locator('.search-create-site')
-      .isVisible()
-      .catch(() => false));
+    await insCockpit(page);
+    await page.waitForTimeout(800);
 
     const stufe = await page.evaluate(() =>
       document.documentElement.getAttribute('data-view-level')
     );
-    await page.locator('#btn-info').click();
-    await page.waitForTimeout(800);
-    const karteImMenue = await page
-      .locator('.info-sheet-row[data-karte]')
-      .isVisible()
+    const cockpit = await page.evaluate(() => {
+      const haupt = [...document.querySelectorAll('#sf-home .sf-btn-primary')].filter(
+        (b) => b.getBoundingClientRect().height > 0
+      );
+      const k = haupt[0]?.getBoundingClientRect();
+      return {
+        haupt: haupt.map((b) => b.textContent.replace(/\s+/g, ' ').trim()),
+        hoch: k ? Math.round(k.height) : 0,
+        ohneScrollen: Boolean(k) && k.bottom <= window.innerHeight,
+        fenster: [...document.querySelectorAll('.modal, dialog[open]')].filter(
+          (m) => getComputedStyle(m).display !== 'none'
+        ).length,
+      };
+    });
+
+    // Das Anlegen-Fenster, so wie es ein Handy zeigt.
+    await page
+      .locator('#sf-empty-create')
+      .click({ timeout: 8000 })
+      .catch(() => {});
+    await page.waitForTimeout(500);
+    const dialog = await page.evaluate(() => {
+      const d = document.querySelector('.sf-new-dialog[open]');
+      if (!d) return null;
+      const k = d.getBoundingClientRect();
+      const knoepfe = [...d.querySelectorAll('.sf-btn-primary, .sf-btn-secondary')].map((b) =>
+        b.getBoundingClientRect()
+      );
+      return {
+        passt: k.top >= -1 && k.bottom <= window.innerHeight + 1 && k.right <= innerWidth + 1,
+        ohneScrollen: d.scrollHeight <= d.clientHeight + 1,
+        gross: knoepfe.length >= 2 && knoepfe.every((b) => b.height >= 44),
+        fokus: document.activeElement?.id ?? '',
+      };
+    });
+    await page
+      .locator('#sf-new-cancel')
+      .click({ timeout: 5000 })
+      .catch(() => {});
+    const angelegt = await maschineAnlegen(page, 'Lüfter 3')
+      .then(() => true)
       .catch(() => false);
-    const kundenImMenue = await page
-      .locator('.info-sheet-row[data-thema="standorte"]')
-      .isVisible()
-      .catch(() => false);
 
-    let flaechen = 0;
-    let einstiegDa = false;
-    let eigeneMaschineDa = false;
-    let eigenerStandortDa = false;
-    let standortDialogDa = false;
-    let standortDialogPasst = false;
-    let standortFormOhneScroll = false;
-    let standortFelderInZeile = false;
-    let standortTouchzieleGross = false;
-    let markerNachEinstieg = 0;
-    let dauerhafteStandortPille = false;
-    let standortSuchaktionDa = false;
-    let standortSuchDialogDa = false;
-    let standortNameUebernommen = false;
-
-    if (karteImMenue) {
-      await page.locator('.info-sheet-row[data-karte]').click();
-      // Leaflet plus die Flächendatei.
-      await page.waitForTimeout(5000);
-      flaechen = await page.locator('#map path.leaflet-interactive').count();
-      einstiegDa = await page
-        .locator('#map-empty')
-        .isVisible()
-        .catch(() => false);
-      eigeneMaschineDa = await page
-        .locator('#map-empty-new-machine-btn')
-        .isVisible()
-        .catch(() => false);
-      eigenerStandortDa = await page
-        .locator('#map-empty-new-site-btn')
-        .isVisible()
-        .catch(() => false);
-      dauerhafteStandortPille = (await page.locator('#btn-new-site').count()) > 0;
-
-      if (einstiegDa) {
-        if (eigenerStandortDa) {
-          await page.locator('#map-empty-new-site-btn').click();
-          standortDialogDa = await page
-            .locator('#site-create-modal')
-            .isVisible()
-            .catch(() => false);
-          if (standortDialogDa) {
-            const modalMasse = await page.evaluate(() => {
-              const inhalt = document.querySelector('#site-create-modal .site-create-content');
-              const formular = document.querySelector('#site-create-modal .modal-body');
-              const plz = document.querySelector('#site-create-plz');
-              const ort = document.querySelector('#site-create-ort');
-              const abbrechen = document.querySelector('#site-create-cancel');
-              const speichern = document.querySelector('#site-create-save');
-              const inhaltRechteck = inhalt?.getBoundingClientRect();
-              const plzRechteck = plz?.getBoundingClientRect();
-              const ortRechteck = ort?.getBoundingClientRect();
-              const abbrechenRechteck = abbrechen?.getBoundingClientRect();
-              const speichernRechteck = speichern?.getBoundingClientRect();
-
-              return {
-                passt:
-                  Boolean(inhaltRechteck && abbrechenRechteck && speichernRechteck) &&
-                  inhaltRechteck.top >= -1 &&
-                  inhaltRechteck.height <= window.innerHeight + 1 &&
-                  abbrechenRechteck.bottom <= inhaltRechteck.bottom &&
-                  speichernRechteck.bottom <= inhaltRechteck.bottom,
-                ohneScroll: Boolean(formular) && formular.scrollHeight <= formular.clientHeight + 1,
-                felderInZeile:
-                  Boolean(plzRechteck && ortRechteck) &&
-                  Math.abs(plzRechteck.top - ortRechteck.top) <= 1,
-                touchzieleGross:
-                  Boolean(abbrechenRechteck && speichernRechteck) &&
-                  abbrechenRechteck.height >= 44 &&
-                  speichernRechteck.height >= 44,
-              };
-            });
-            standortDialogPasst = modalMasse.passt;
-            standortFormOhneScroll = modalMasse.ohneScroll;
-            standortFelderInZeile = modalMasse.felderInZeile;
-            standortTouchzieleGross = modalMasse.touchzieleGross;
-          }
-          await page.locator('#site-create-cancel').click();
-        }
-        await page.locator('#map-empty-demo-btn').click();
-        await page.waitForTimeout(9000);
-        markerNachEinstieg = await page.locator('#map .leaflet-marker-icon').count();
-        dauerhafteStandortPille ||= (await page.locator('#btn-new-site').count()) > 0;
-
-        await page.locator('#global-search').fill('Werk Neu');
+    // Jede Themenzeile einmal antippen und nachsehen, was im Fenster steht.
+    const menue = [];
+    const themen = await (async () => {
+      await page.locator('#btn-info').click();
+      await page.waitForTimeout(700);
+      return page.evaluate(() =>
+        [...document.querySelectorAll('.info-sheet-row[data-thema]')].map((z) => z.dataset.thema)
+      );
+    })();
+    for (const thema of themen) {
+      const zeile = page.locator(`.info-sheet-row[data-thema="${thema}"]`);
+      if (!(await zeile.isVisible().catch(() => false))) {
         await page
-          .locator('.search-create-site')
-          .waitFor({ state: 'visible', timeout: 5000 })
-          .catch(() => undefined);
-        standortSuchaktionDa = await page
-          .locator('.search-create-site')
-          .isVisible()
-          .catch(() => false);
-        if (standortSuchaktionDa) {
-          await page.locator('.search-create-site').click();
-          standortSuchDialogDa = await page
-            .locator('#site-create-modal')
-            .isVisible()
-            .catch(() => false);
-          standortNameUebernommen =
-            (await page
-              .locator('#site-create-name')
-              .inputValue()
-              .catch(() => '')) === 'Werk Neu';
-          if (standortSuchDialogDa) await page.locator('#site-create-cancel').click();
-        }
+          .locator('#btn-info')
+          .click({ timeout: 5000 })
+          .catch(() => {});
+        await page.waitForTimeout(700);
       }
+      await zeile.click({ timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(600);
+      const { inhalte, fremde } = await page.evaluate((thema) => {
+        const da = [...document.querySelectorAll('#settings-modal .setting-category')].filter(
+          (e) => e.getBoundingClientRect().height > 0
+        );
+        return {
+          inhalte: da.length,
+          fremde: da.filter((e) => !(e.dataset.thema ?? '').split(' ').includes(thema)).length,
+        };
+      }, thema);
+      menue.push({ thema, inhalte, fremde });
+      await page.evaluate(() =>
+        document
+          .querySelector('#settings-modal .close-modal-btn, #settings-modal .modal-close')
+          ?.click()
+      );
+      await page.waitForTimeout(400);
     }
+    const leereZeilen = menue.filter((m) => m.inhalte === 0).map((m) => m.thema);
+    const gemischt = menue.filter((m) => m.fremde > 0).map((m) => m.thema);
 
     console.log('\n=== Weg hinein (leerer Bestand, Voreinstellung) ===');
     console.log(`Ansichtsstufe             ${stufe}`);
-    console.log(`„Standortkarte" im Menü   ${karteImMenue ? 'ja' : 'NEIN'}`);
-    console.log(`„Standorte" im Menü       ${kundenImMenue ? 'ja' : 'NEIN'}`);
-    console.log(`PLZ-Gebiete ohne Punkte   ${flaechen}`);
-    console.log(`Einstieg in der Karte     ${einstiegDa ? 'sichtbar' : 'NICHT sichtbar'}`);
-    console.log(`Eigene Maschine anlegen   ${eigeneMaschineDa ? 'sichtbar' : 'NICHT sichtbar'}`);
-    console.log(`Eigenen Standort anlegen  ${eigenerStandortDa ? 'sichtbar' : 'NICHT sichtbar'}`);
-    console.log(`Standortdialog öffnet     ${standortDialogDa ? 'ja' : 'NEIN'}`);
-    console.log(`Dialog passt ins Handy    ${standortDialogPasst ? 'ja' : 'NEIN'}`);
-    console.log(`Formular ohne Scrollen    ${standortFormOhneScroll ? 'ja' : 'NEIN'}`);
-    console.log(`PLZ und Ort in einer Zeile ${standortFelderInZeile ? 'ja' : 'NEIN'}`);
-    console.log(`Aktionen mindestens 44 px ${standortTouchzieleGross ? 'ja' : 'NEIN'}`);
-    console.log(`Marker nach dem Einstieg  ${markerNachEinstieg}`);
     console.log(
-      `Standort-Hinweis beim Start ${standortSuchhinweisBeimStart ? 'sichtbar' : 'NICHT sichtbar'}`
+      `Haupthandlung im Cockpit  ${cockpit.haupt.join(' · ') || 'FEHLT'} (${cockpit.hoch} px)`
     );
+    console.log(`  ohne Scrollen sichtbar  ${cockpit.ohneScrollen ? 'ja' : 'NEIN'}`);
+    console.log(`  offene Fenster          ${cockpit.fenster} (erwartet 0)`);
+    console.log(`Anlegen-Fenster öffnet    ${dialog ? 'ja' : 'NEIN'}`);
+    console.log(`  passt ins Handy         ${dialog?.passt ? 'ja' : 'NEIN'}`);
+    console.log(`  ohne Scrollen           ${dialog?.ohneScrollen ? 'ja' : 'NEIN'}`);
+    console.log(`  Knöpfe mindestens 44 px ${dialog?.gross ? 'ja' : 'NEIN'}`);
+    console.log(`  Schreibmarke im Namen   ${dialog?.fokus === 'sf-new-name' ? 'ja' : 'NEIN'}`);
+    console.log(`Maschine steht danach da  ${angelegt ? 'ja' : 'NEIN'}`);
     console.log(
-      `Hinweis nach fünf Sekunden ${standortSuchhinweisGeschlossen ? 'geschlossen' : 'NOCH sichtbar'}`
+      `Menüzeilen mit Inhalt     ${menue.map((m) => `${m.thema} ${m.inhalte}`).join(' · ') || '(keine)'}`
     );
-    console.log(
-      `Dauerhafte Standort-Pille ${dauerhafteStandortPille ? 'FALSCH vorhanden' : 'entfernt'}`
-    );
-    console.log(
-      `Standort-Zeile in Suche   ${standortSuchaktionDa ? 'sichtbar' : 'NICHT sichtbar'}`
-    );
-    console.log(`Suchzeile öffnet Dialog   ${standortSuchDialogDa ? 'ja' : 'NEIN'}`);
-    console.log(`Suchname übernommen       ${standortNameUebernommen ? 'ja' : 'NEIN'}`);
+    console.log(`Fremde Adressen beim Start ${[...fremd].join(', ') || 'keine'}`);
 
     pruefe(
-      karteImMenue,
-      `Weg hinein: „Standortkarte" fehlt im Menü auf Stufe „${stufe}" — die Karte ist aus dem Anfangszustand nicht erreichbar`
+      cockpit.haupt.length === 1,
+      `Weg hinein: ${cockpit.haupt.length} Haupthandlungen im leeren Cockpit statt genau einer`
     );
     pruefe(
-      kundenImMenue,
-      `Weg hinein: „Standorte" fehlt im Menü auf Stufe „${stufe}" — die Beispieldaten sind ausgerechnet dem Neuling verborgen`
+      cockpit.ohneScrollen && cockpit.hoch >= 44,
+      'Weg hinein: die Haupthandlung ist zu klein oder steht nicht ohne Scrollen im Bild'
+    );
+    pruefe(cockpit.fenster === 0, 'Weg hinein: beim Start liegt ein Fenster über der Startseite');
+    pruefe(Boolean(dialog), 'Weg hinein: die Haupthandlung öffnet das Anlegen-Fenster nicht');
+    pruefe(
+      Boolean(dialog?.passt && dialog?.ohneScrollen),
+      'Anlegen-Fenster: es passt auf 390×844 nicht vollständig ins Bild'
     );
     pruefe(
-      flaechen >= 10,
-      `Weg hinein: nur ${flaechen} Flächen auf der leeren Karte — ohne Standorte bliebe sie ein graues Feld statt Deutschland zu zeigen`
-    );
-    pruefe(einstiegDa, 'Weg hinein: die leere Karte bietet keinen Schritt an, der sie füllt');
-    pruefe(
-      eigeneMaschineDa,
-      'Weg hinein: die leere Karte bietet nur Beispieldaten statt der ersten eigenen Maschine an'
+      Boolean(dialog?.gross),
+      'Anlegen-Fenster: ein Knopf ist auf dem Handy kleiner als 44 px'
     );
     pruefe(
-      eigenerStandortDa && standortDialogDa,
-      'Weg hinein: ein eigener Standort lässt sich nicht unabhängig von einer Maschine vorbereiten'
+      dialog?.fokus === 'sf-new-name',
+      `Anlegen-Fenster: die Schreibmarke steht in „${dialog?.fokus}" statt im Namen`
+    );
+    pruefe(angelegt, 'Weg hinein: die angelegte Maschine erscheint nicht auf der Startseite');
+    pruefe(menue.length >= 5, `Menü: nur ${menue.length} Themenzeilen — Einstellungen fehlen`);
+    pruefe(
+      leereZeilen.length === 0,
+      `Menü: diese Zeilen fehlen beim zweiten Öffnen oder führen auf ein leeres Fenster — ${leereZeilen.join(', ')}`
     );
     pruefe(
-      standortDialogPasst,
+      gemischt.length === 0,
+      `Menü: diese Zeilen zeigen auch fremde Themen — ${gemischt.join(', ')}`
+    );
+    pruefe(
+      fremd.size === 0,
+      `Start: die Seite spricht mit fremden Adressen, ohne dass jemand gefragt hat — ${[...fremd].join(', ')}`
+    );
+
+    /**
+     * Der Standortdialog aus der Suche.
+     *
+     * Er ist der verbliebene Weg, einen Standort OHNE Maschine vorzubereiten.
+     * Die Suche der Kopfleiste steht seit 2.1 nur noch in der Tiefe — auf der
+     * Startseite hat die Maschinenliste ihre eigene. Der einmalige Hinweis
+     * unter dem Suchfeld wird deshalb nicht mehr geprüft: Er erschien beim
+     * Start an einer Stelle, die dort nicht mehr zu sehen ist.
+     */
+    await page.reload({ waitUntil: 'networkidle' });
+    await oeffneMaschine(page, 'Lüfter 3').catch(() => {});
+    await page
+      .locator('#global-search')
+      .fill('Werk Neu', { timeout: 8000 })
+      .catch(() => {});
+    const anlegenZeile = page.locator('.search-create-site');
+    await anlegenZeile.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    await anlegenZeile.click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(500);
+    const masse = await page.evaluate(() => {
+      const kasten = (s) => document.querySelector(s)?.getBoundingClientRect();
+      const inhalt = kasten('#site-create-modal .site-create-content');
+      const formular = document.querySelector('#site-create-modal .modal-body');
+      const plz = kasten('#site-create-plz');
+      const ort = kasten('#site-create-ort');
+      const ab = kasten('#site-create-cancel');
+      const auf = kasten('#site-create-save');
+      if (!inhalt?.height || !formular || !plz || !ort || !ab || !auf) return null;
+      return {
+        name: document.querySelector('#site-create-name')?.value ?? '',
+        passt:
+          inhalt.top >= -1 &&
+          inhalt.height <= window.innerHeight + 1 &&
+          ab.bottom <= inhalt.bottom &&
+          auf.bottom <= inhalt.bottom,
+        ohneScroll: formular.scrollHeight <= formular.clientHeight + 1,
+        felderInZeile: Math.abs(plz.top - ort.top) <= 1,
+        gross: ab.height >= 44 && auf.height >= 44,
+      };
+    });
+    console.log(`Suchzeile öffnet Dialog   ${masse ? 'ja' : 'NEIN'}`);
+    console.log(`  Suchname übernommen     ${masse?.name || '(leer)'}`);
+    console.log(`  passt ins Handy         ${masse?.passt ? 'ja' : 'NEIN'}`);
+    console.log(`  ohne Scrollen           ${masse?.ohneScroll ? 'ja' : 'NEIN'}`);
+    console.log(`  PLZ und Ort in Zeile    ${masse?.felderInZeile ? 'ja' : 'NEIN'}`);
+    console.log(`  Aktionen ≥ 44 px        ${masse?.gross ? 'ja' : 'NEIN'}`);
+    pruefe(
+      masse?.name === 'Werk Neu',
+      'Standort-Suche: die Abschlusszeile fehlt, öffnet den Dialog nicht oder übernimmt den Suchnamen nicht'
+    );
+    pruefe(
+      Boolean(masse?.passt),
       'Standortdialog: Sheet oder Aktionen sind größer als das typische Handyformat 390×844'
     );
     pruefe(
-      standortFormOhneScroll,
+      Boolean(masse?.ohneScroll),
       'Standortdialog: das Grundformular passt auf 390×844 nicht vollständig ins sichtbare Sheet'
     );
     pruefe(
-      standortFelderInZeile,
+      Boolean(masse?.felderInZeile),
       'Standortdialog: PLZ und Ort stehen auf dem Handy nicht in einer Zeile'
     );
     pruefe(
-      standortTouchzieleGross,
+      Boolean(masse?.gross),
       'Standortdialog: Abbrechen oder Speichern ist auf dem Handy kleiner als 44 px'
-    );
-    pruefe(
-      markerNachEinstieg > 0,
-      'Weg hinein: der Knopf in der leeren Karte bringt keine Standorte auf die Karte'
-    );
-    pruefe(
-      standortSuchhinweisBeimStart && standortSuchhinweisGeschlossen,
-      'Standort-Suche: der einmalige Hinweis erscheint nicht oder schließt nach fünf Sekunden nicht'
-    );
-    pruefe(
-      !dauerhafteStandortPille,
-      'Standort-Suche: die alte dritte Pille belegt weiterhin dauerhaft Kartenfläche'
-    );
-    pruefe(
-      standortSuchaktionDa && standortSuchDialogDa && standortNameUebernommen,
-      'Standort-Suche: die Abschlusszeile fehlt, öffnet den Dialog nicht oder übernimmt den Suchnamen nicht'
     );
 
     await ctx.close();
@@ -1372,180 +1250,18 @@ try {
   }
 
   // ═══════════════════════════════════════════════════════════════════════
-  // BEISPIELDATEN
+  // HIER STANDEN: BEISPIELDATEN UND STANDORTLISTE EINLESEN
   //
-  // Eigenes Fenster, eigener Bestand: Die Zahl der Beispiel-Standorte soll nicht
-  // von den zwei Standorten aus dem vorigen Block verfälscht werden.
+  // Beide begannen in der Menüzeile „Standorte". Die hat SoundFuchs 2.1 aus dem
+  // Menü genommen; ohne sie führt kein Weg zu den zwei Knöpfen, und ein Lauf,
+  // der sie von innen drückt, bescheinigte eine Funktion, die niemand erreicht.
   //
-  // Geprüft wird die Kette Knopf → Bestand → Knopf zeigt den neuen Zustand →
-  // Rückgängig macht wirklich alles rückgängig. Der zweite Teil ist der
-  // eigentliche Grund für diesen Test: „Beispieldaten entfernen" hängt am
-  // `demo`-Feld. Verlöre eine künftige Änderung dieses Feld irgendwo auf dem
-  // Weg, entfernte der Knopf nichts mehr — und niemand bemerkte es, weil er
-  // anschließend anstandslos wieder „laden" anböte.
-  {
-    const ctx = await browser.newContext({
-      viewport: FORMATE[0].viewport,
-      hasTouch: true,
-      isMobile: true,
-      locale: 'de-DE',
-    });
-    const page = await ctx.newPage();
-    await ohneBeispieldaten(page);
-    await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
-    // Die Kategorie liegt hinter der Experten-Stufe (wie die Datenverwaltung
-    // direkt daneben) — ohne den Wechsel bliebe die Menüzeile unsichtbar und
-    // der Test träfe die falsche Ursache.
-    await inDieTiefe(page, { profi: true });
-    await page.waitForTimeout(2000);
-
-    await page.locator('#btn-info').click();
-    await page.waitForTimeout(700);
-    const kundenZeile = page.locator('.info-sheet-row[data-thema="standorte"]');
-    const zeileDa = await kundenZeile.isVisible().catch(() => false);
-    if (zeileDa) await kundenZeile.click();
-    await page.waitForTimeout(500);
-
-    const knopf = page.locator('#demo-toggle-btn');
-    const knopfDa = await knopf.isVisible().catch(() => false);
-    const beschriftungVorher = knopfDa ? await knopf.innerText() : '';
-
-    // Der Filter selbst: Ein themenfremder Abschnitt (hier "Ansicht") muss
-    // verschwinden. Ohne diese Prüfung würde ein fehlender Eintrag in der
-    // CSS-Aufzählung der Filter (style.css, ".settings-list[data-filter=…]")
-    // nicht auffallen — der Knopf oben wäre trotzdem sichtbar, nur eben
-    // zusammen mit alldem, was eigentlich ausgeblendet gehört. Genau das ist
-    // beim Einbau dieser Kategorie passiert und wäre unbemerkt geblieben,
-    // hätte nicht diese Zeile danach gefragt statt nur nach dem eigenen Knopf.
-    const fremdesThemaSichtbar = await page
-      .locator('.setting-category[data-thema~="ansicht"]')
-      .first()
-      .isVisible()
-      .catch(() => false);
-
-    let maschinenNachLaden = 0;
-    let beschriftungNachLaden = '';
-    let maschinenNachEntfernen = 0;
-
-    if (knopfDa) {
-      await knopf.click();
-      // Rund 100 Standorte plus Maschinen anlegen, dann laedt die Seite neu.
-      await page.waitForTimeout(6000);
-      maschinenNachLaden = await page.locator('.machine-item').count();
-
-      // Nach dem Neuladen steht die Tiefe wieder zu und die Stufe auf Basis.
-      await inDieTiefe(page, { profi: true });
-      await page.locator('#btn-info').click();
-      await page.waitForTimeout(700);
-      await page.locator('.info-sheet-row[data-thema="standorte"]').click();
-      await page.waitForTimeout(500);
-      beschriftungNachLaden = await page.locator('#demo-toggle-btn').innerText();
-
-      await page.locator('#demo-toggle-btn').click();
-      await page.waitForTimeout(3000);
-      maschinenNachEntfernen = await page.locator('.machine-item').count();
-    }
-
-    console.log('\n=== Beispieldaten ===');
-    console.log(`Menüzeile „Standorte"     ${zeileDa ? 'sichtbar' : 'FEHLT'}`);
-    console.log(`Beschriftung vorher       ${beschriftungVorher || '(kein Knopf)'}`);
-    console.log(`Filter blendet aus        ${fremdesThemaSichtbar ? 'NEIN' : 'ja'}`);
-    console.log(`Maschinen nach dem Laden  ${maschinenNachLaden}`);
-    console.log(`Beschriftung danach       ${beschriftungNachLaden}`);
-    console.log(`Maschinen nach Entfernen  ${maschinenNachEntfernen}`);
-
-    pruefe(zeileDa, 'Beispieldaten: die Menüzeile „Standorte" fehlt auf Experten-Stufe');
-    pruefe(knopfDa, 'Beispieldaten: der Knopf fehlt in der Kategorie');
-    pruefe(
-      !fremdesThemaSichtbar,
-      'Beispieldaten: das Thema "standorte" filtert nicht — ein fremder Abschnitt ("Ansicht") bleibt sichtbar (style.css: .settings-list[data-filter] fehlt der Eintrag)'
-    );
-    pruefe(
-      maschinenNachLaden >= 50,
-      `Beispieldaten: nur ${maschinenNachLaden} Maschinen nach dem Laden — erwartet nahe 100`
-    );
-    pruefe(
-      beschriftungNachLaden.toLowerCase().includes('entfernen'),
-      `Beispieldaten: der Knopf zeigt nach dem Laden „${beschriftungNachLaden}" statt „entfernen"`
-    );
-    pruefe(
-      maschinenNachEntfernen === 0,
-      `Beispieldaten: nach „entfernen" stehen noch ${maschinenNachEntfernen} Maschinen im Bestand`
-    );
-
-    await ctx.close();
-  }
-
+  // Die Rechnung dahinter bleibt bewacht, nur ohne Browser: das Einlesen samt
+  // der Spalte „Firma" in `customerImport.test.ts`, Laden und restloses
+  // Entfernen der Beispiele in `demoCustomers.test.ts`. Kommt die Zeile zurück
+  // ins Menü, gehört auch dieser Block zurück — er steht in der Geschichte
+  // dieser Datei vor dem 28.12.2026.
   // ═══════════════════════════════════════════════════════════════════════
-  // STANDORTLISTE EINLESEN
-  //
-  // Dieselbe Kategorie, der zweite Knopf. Eine winzige CSV-Datei mit einer
-  // Kopfzeile in eigener Schreibweise ("Firma" statt "Name") prüft genau die
-  // Stelle, die am leichtesten stumm bricht: die Spaltenerkennung. Erkennt
-  // sie „Firma" nicht mehr, legt die Funktion nichts an — nicht lautstark,
-  // sondern einfach gar nicht.
-  {
-    const csvPfad = join(mkdtempSync(join(tmpdir(), 'kunden-')), 'kunden.csv');
-    writeFileSync(
-      csvPfad,
-      'Firma,PLZ,Maschine\nAttention-Check Import GmbH,45127,Import-Pumpe 1\n',
-      'utf8'
-    );
-
-    const ctx = await browser.newContext({
-      viewport: FORMATE[0].viewport,
-      hasTouch: true,
-      isMobile: true,
-      locale: 'de-DE',
-    });
-    const page = await ctx.newPage();
-    await ohneBeispieldaten(page);
-    await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
-    await inDieTiefe(page, { profi: true });
-    await page.waitForTimeout(2000);
-
-    await page.locator('#btn-info').click();
-    await page.waitForTimeout(700);
-    const kundenZeileDa = await page
-      .locator('.info-sheet-row[data-thema="standorte"]')
-      .isVisible()
-      .catch(() => false);
-    if (kundenZeileDa) await page.locator('.info-sheet-row[data-thema="standorte"]').click();
-    await page.waitForTimeout(500);
-
-    const importKnopf = page.locator('#import-customers-btn');
-    const importKnopfDa = await importKnopf.isVisible().catch(() => false);
-
-    let maschineDa = false;
-    if (importKnopfDa) {
-      const [dateiwahl] = await Promise.all([
-        page.waitForEvent('filechooser'),
-        importKnopf.click(),
-      ]);
-      await dateiwahl.setFiles(csvPfad);
-      // Import plus Neuladen der Seite. Danach steht die Tiefe wieder zu — der
-      // Bestand liegt darin, und „nicht sichtbar" hieße sonst „gibt es nicht".
-      await page.waitForTimeout(3500);
-      await inDieTiefe(page);
-      maschineDa = await page
-        .locator('.machine-item', { hasText: 'Import-Pumpe 1' })
-        .first()
-        .isVisible()
-        .catch(() => false);
-    }
-
-    console.log('\n=== Standortliste einlesen ===');
-    console.log(`Importknopf               ${importKnopfDa ? 'sichtbar' : 'FEHLT'}`);
-    console.log(`Maschine aus der CSV      ${maschineDa ? 'sichtbar' : 'NICHT sichtbar'}`);
-
-    pruefe(importKnopfDa, 'Standortimport: der Knopf fehlt in der Kategorie');
-    pruefe(
-      maschineDa,
-      'Standortimport: die aus „Firma,PLZ,Maschine" eingelesene Maschine erscheint nicht im Bestand — die Spalte „Firma" wird nicht mehr als Name erkannt'
-    );
-
-    await ctx.close();
-  }
 
   // ═══════════════════════════════════════════════════════════════════════
   // DER STAMM UND DAS SCHARNIER (docs/nutzerreise-wie-tourfuchs.md §0h)
@@ -1558,15 +1274,18 @@ try {
   // Was an ihre Stelle tritt, prüft die zwei Dinge, an denen der Stamm still
   // brechen kann:
   //
-  //   1. Steht er überhaupt? Kopfleiste, Karte als Grund, Blatt, Knopfzeile,
-  //      Ansichtstiefe und Reiter am jeweils richtigen Ort — auf dem Handy im
-  //      Kopfstreifen, am Schreibtisch in der Seitenleiste.
+  //   1. Steht er überhaupt? Kopfleiste und Startseite draußen; Kopfstreifen
+  //      mit Basis/Profi und das Blatt mit seinen Reitern drinnen.
   //   2. Trägt das Scharnier in beide Richtungen? Eine Tür, die aufgeht und
   //      nicht wieder zu, ist keine.
   //
   // Punkt 2 ist der wichtigere. Der Prüfweg liegt vollständig dahinter; wer
-  // nicht zurückkommt, sitzt in der Tiefe fest, und die Karte — die ganze
+  // nicht zurückkommt, sitzt in der Tiefe fest, und die Startseite — die ganze
   // erste Ebene — wäre unerreichbar.
+  //
+  // Seit SoundFuchs 2.1 ist die erste Ebene die Startseite (`#sf-home`) und
+  // nicht mehr die Karte. Geprüft wird deshalb auch das Umgekehrte: Karte,
+  // Knopfzeile, Kopfstreifen und Blatt stehen draußen NICHT im Bild.
   {
     const ctx = await browser.newContext({
       viewport: FORMATE[0].viewport,
@@ -1576,9 +1295,11 @@ try {
     });
     const page = await ctx.newPage();
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(3500);
+    await insCockpit(page);
+    await page.waitForTimeout(1500);
 
-    const steht = await page.evaluate(() => {
+    /** Beide Zustände mit demselben Maß — sonst vergleicht man zwei Messungen. */
+    const LAGE = () => {
       const da = (sel) => {
         const e = document.querySelector(sel);
         if (!e) return false;
@@ -1591,75 +1312,57 @@ try {
       };
       return {
         kopfleiste: da('#app > .topbar'),
-        karteImGrund: da('#app > main#map'),
-        blatt: Boolean(document.getElementById('sidebar')),
-        knopfzeile: da('#map-fab-row'),
-        tiefeImStreifen: Boolean(document.querySelector('#mobile-topnav #depth-switch')),
+        startseite: da('#sf-home'),
+        alteSchale: ['#map', '#map-fab-row', '#mobile-topnav', '#sidebar'].filter(da),
+        blatt: da('#sidebar'),
+        stufe: da('#mobile-topnav #depth-switch'),
         reiterImStreifen: document.querySelectorAll('#mobile-topnav .tab-button').length,
         reiterImBlatt: document.querySelectorAll('#sidebar .tab-button').length,
         streifenHoch: Math.round(
           document.getElementById('mobile-topnav')?.getBoundingClientRect().height ?? 0
         ),
         tiefeZu: document.getElementById('zanobo-tiefe')?.hidden ?? false,
+        rueckwegDa: da('.tiefe-zurueck'),
+        maschineDa: da('#maschinen-ansicht'),
       };
-    });
+    };
+    const steht = await page.evaluate(LAGE);
 
-    // Die Tür in beide Richtungen. Der Weg des Nutzers führt über einen
-    // Standort auf der Karte; der hängt an den Beispieldaten und daran, wo
-    // gerade ein Punkt liegt. Geprüft wird deshalb die Mechanik selbst — sie
-    // ist es, die tragen muss.
-    await page.evaluate(() => {
-      document.getElementById('zanobo-tiefe').hidden = false;
-      document.body.classList.add('tiefe-offen');
-    });
+    await maschineAnlegen(page, 'Pumpe 17').catch(() => {});
+    await oeffneMaschine(page, 'Pumpe 17').catch(() => {});
     await page.waitForTimeout(700);
-    const drin = await page.evaluate(() => ({
-      tiefeOffen: document.body.classList.contains('tiefe-offen'),
-      // Gemessen an der Karte, nicht an `#app`: Die Kopfleiste bleibt mit
-      // Absicht stehen (sie trägt ⓘ, Suche und Basis/Profi), also ist `#app`
-      // selbst sichtbar. Ruhen muss, was die Tiefe verdecken würde.
-      stammRuht: getComputedStyle(document.getElementById('map')).visibility === 'hidden',
-      rueckwegDa: Boolean(document.querySelector('.tiefe-zurueck')),
-      bestandDa: Boolean(document.querySelector('#zanobo-tiefe .container')),
-    }));
+    const drin = await page.evaluate(LAGE);
 
     await page
       .locator('.tiefe-zurueck')
-      .click({ force: true })
+      .click({ timeout: 8000 })
       .catch(() => {});
     await page.waitForTimeout(700);
-    const zurueck = await page.evaluate(() => ({
-      tiefeZu: document.getElementById('zanobo-tiefe')?.hidden ?? false,
-      stammDa: getComputedStyle(document.getElementById('map')).visibility !== 'hidden',
-      karteDa: (document.getElementById('map')?.getBoundingClientRect().height ?? 0) > 0,
-    }));
+    const zurueck = await page.evaluate(LAGE);
 
     console.log('\n=== Stamm und Scharnier ===');
     console.log(`Kopfleiste                ${steht.kopfleiste ? 'ja' : 'NEIN'}`);
-    console.log(`Karte als Grund           ${steht.karteImGrund ? 'ja' : 'NEIN'}`);
-    console.log(`Knopfzeile über der Karte ${steht.knopfzeile ? 'ja' : 'NEIN'}`);
-    console.log(`Tiefe im Kopfstreifen     ${steht.tiefeImStreifen ? 'ja' : 'NEIN'}`);
-    console.log(`Reiter im Streifen        ${steht.reiterImStreifen} (erwartet 0)`);
-    console.log(`Reiter im Blatt           ${steht.reiterImBlatt}`);
-    console.log(`Streifenhöhe              ${steht.streifenHoch} px (erwartet 55)`);
+    console.log(`Startseite als Grund      ${steht.startseite ? 'ja' : 'NEIN'}`);
+    console.log(`Alte Schale draußen       ${steht.alteSchale.join(', ') || 'nichts davon'}`);
     console.log(`Tiefe beim Start zu       ${steht.tiefeZu ? 'ja' : 'NEIN'}`);
-    console.log(`Auf: Stamm ruht           ${drin.stammRuht ? 'ja' : 'NEIN'}`);
-    console.log(`Auf: Bestand da           ${drin.bestandDa ? 'ja' : 'NEIN'}`);
-    console.log(`Zu:  Karte wieder da      ${zurueck.karteDa ? 'ja' : 'NEIN'}`);
+    console.log(`Auf: Maschine da          ${drin.maschineDa ? 'ja' : 'NEIN'}`);
+    console.log(`Auf: Startseite ruht      ${drin.startseite ? 'NEIN' : 'ja'}`);
+    console.log(`Auf: Basis/Profi oben     ${drin.stufe ? 'ja' : 'NEIN'}`);
+    console.log(`Auf: Streifenhöhe         ${drin.streifenHoch} px (erwartet 55)`);
+    console.log(`Auf: Reiter im Streifen   ${drin.reiterImStreifen} (erwartet 0)`);
+    console.log(`Auf: Reiter im Blatt      ${drin.reiterImBlatt}`);
+    console.log(`Zu:  Startseite wieder da ${zurueck.startseite ? 'ja' : 'NEIN'}`);
 
     pruefe(steht.kopfleiste, 'Stamm: die Kopfleiste steht nicht — das Gerüst ist nicht aufgebaut');
+    pruefe(steht.startseite, 'Stamm: die Startseite steht nicht — die erste Ebene fehlt');
     pruefe(
-      steht.karteImGrund,
-      'Stamm: die Karte liegt nicht als Grund unter der Schale — die erste Ebene fehlt'
+      steht.alteSchale.length === 0,
+      `Stamm: auf der Startseite steht noch die alte Schale — ${steht.alteSchale.join(', ')}`
     );
-    pruefe(steht.blatt, 'Stamm: das Blatt fehlt im Baum');
+    pruefe(drin.blatt, 'Stamm: das Analyseblatt fehlt auf der Maschinenebene');
     pruefe(
-      steht.knopfzeile,
-      'Stamm: die Knopfzeile über der Karte fehlt — „Maschine erkennen" ist unerreichbar'
-    );
-    pruefe(
-      steht.tiefeImStreifen,
-      'Stamm: die Ansichtstiefe ist nicht in den Kopfstreifen gezogen — sie fährt mit dem Blatt aus dem Bild'
+      drin.stufe,
+      'Stamm: Basis/Profi steht nicht im Kopfstreifen — auf der Startseite gibt es den Schalter nicht, er wäre damit nirgends'
     );
     // Der Kopfstreifen trägt NUR die Ansichtstiefe.
     //
@@ -1668,34 +1371,31 @@ try {
     // Fehler nicht nur übersehen, er hat ihn festgeschrieben: Wer ihn
     // behoben hätte, wäre rot geworden.
     pruefe(
-      steht.reiterImStreifen === 0,
-      `Stamm: ${steht.reiterImStreifen} Reiter im Kopfstreifen — dort gehört nur Basis/Profi hin`
+      drin.reiterImStreifen === 0,
+      `Stamm: ${drin.reiterImStreifen} Reiter im Kopfstreifen — dort gehört nur Basis/Profi hin`
     );
     pruefe(
-      steht.reiterImBlatt > 0,
+      drin.reiterImBlatt > 0,
       'Stamm: die Reiter sind weder im Streifen noch im Blatt — sie sind verschwunden'
     );
     pruefe(
-      Math.abs(steht.streifenHoch - 55) <= 2,
-      `Stamm: der Kopfstreifen ist ${steht.streifenHoch} px hoch statt 55 — er nimmt der Karte den Platz oben`
+      Math.abs(drin.streifenHoch - 55) <= 2,
+      `Stamm: der Kopfstreifen ist ${drin.streifenHoch} px hoch statt 55 — er nimmt dem Inhalt den Platz oben`
     );
     pruefe(
       steht.tiefeZu,
-      'Scharnier: die Tiefe steht beim Start offen — die Karte wäre nie das erste Bild'
+      'Scharnier: die Tiefe steht beim Start offen — die Startseite wäre nie das erste Bild'
     );
+    pruefe(drin.maschineDa, 'Scharnier: die Tür geht auf, aber dahinter steht nichts');
     pruefe(
-      drin.tiefeOffen && drin.bestandDa,
-      'Scharnier: die Tür geht auf, aber dahinter steht nichts'
-    );
-    pruefe(
-      drin.stammRuht,
-      'Scharnier: der Stamm bleibt sichtbar, während die Tiefe offen ist — zwei Oberflächen übereinander'
+      !drin.startseite,
+      'Scharnier: die Startseite bleibt sichtbar, während die Tiefe offen ist — zwei Oberflächen übereinander'
     );
     pruefe(drin.rueckwegDa, 'Scharnier: es gibt keinen Rückweg aus der Tiefe');
     pruefe(zurueck.tiefeZu, 'Scharnier: die Tür geht nicht wieder zu');
     pruefe(
-      zurueck.stammDa && zurueck.karteDa,
-      'Scharnier: nach dem Zurückgehen ist die Karte nicht wieder da — der Rückweg führt ins Leere'
+      zurueck.startseite,
+      'Scharnier: nach dem Zurückgehen ist die Startseite nicht wieder da — der Rückweg führt ins Leere'
     );
 
     await ctx.close();

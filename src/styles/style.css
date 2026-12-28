@@ -11536,6 +11536,7 @@ html .settings-list[data-filter] > .settings-divider {
 html .settings-list[data-filter='ansicht'] > .setting-category:not([data-thema~='ansicht']),
 html .settings-list[data-filter='pruefen'] > .setting-category:not([data-thema~='pruefen']),
 html .settings-list[data-filter='raum'] > .setting-category:not([data-thema~='raum']),
+html .settings-list[data-filter='werkzeug'] > .setting-category:not([data-thema~='werkzeug']),
 html .settings-list[data-filter='etiketten'] > .setting-category:not([data-thema~='etiketten']),
 html .settings-list[data-filter='daten'] > .setting-category:not([data-thema~='daten']),
 html .settings-list[data-filter='standorte'] > .setting-category:not([data-thema~='standorte']) {

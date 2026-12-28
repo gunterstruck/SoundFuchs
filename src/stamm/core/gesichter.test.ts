@@ -21,14 +21,16 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DESKTOP_FACE_MEDIA, faceFor, PHONE_FACE_MEDIA } from './viewport.js';
 
-const lies = (datei: string): string => readFileSync(resolve(process.cwd(), datei), 'utf8');
+// Zeilenenden vereinheitlichen: Unter Windows liegen die Dateien mit CRLF im Arbeitsordner.
+const lies = (datei: string): string =>
+  readFileSync(resolve(process.cwd(), datei), 'utf8').replace(/\r\n/g, '\n');
 
 const STIL_ORT = 'src/styles';
 
 /** Alle Stilblätter, auch die in Unterordnern — dort liegt der Stamm. */
 function alleCss(ort: string): string[] {
   return readdirSync(resolve(process.cwd(), ort)).flatMap((eintrag) => {
-    const pfad = join(ort, eintrag);
+    const pfad = join(ort, eintrag).replace(/\\/g, '/');
     if (statSync(resolve(process.cwd(), pfad)).isDirectory()) return alleCss(pfad);
     return pfad.endsWith('.css') ? [pfad] : [];
   });

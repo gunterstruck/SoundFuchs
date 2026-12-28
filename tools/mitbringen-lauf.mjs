@@ -25,6 +25,7 @@ import { createServer } from 'node:net';
 import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { maschineAnlegen, oeffneMaschine } from './startweg.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -143,33 +144,11 @@ try {
   const seitenfehler = [];
   page.on('pageerror', (e) => seitenfehler.push(e.message));
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(8000);
 
-  // Karte → Standort → Maschine
-  for (let i = 0; i < 8; i += 1) {
-    if ((await page.locator('#map .customer-marker-wrapper').count()) > 0) break;
-    const stapel = page.locator('#map .cluster-wrapper');
-    if ((await stapel.count()) === 0) break;
-    await stapel.first().click({ force: true });
-    await page.waitForTimeout(1500);
-  }
-  await page
-    .locator('#map .customer-marker-wrapper')
-    .first()
-    .click({ force: true })
-    .catch(() => {});
-  await page.waitForTimeout(1200);
-  await page
-    .locator('.popup-scharnier')
-    .first()
-    .click()
-    .catch(() => {});
-  await page.waitForTimeout(1600);
-  await page
-    .locator('.standort-maschine')
-    .first()
-    .click({ force: true })
-    .catch(() => {});
+  // Startseite → Maschine anlegen → ihre Zeile antippen. Bis 2.1 stand hier der
+  // Weg über Karte und Standort; den gibt es nicht mehr (siehe `startweg.mjs`).
+  await maschineAnlegen(page, 'Pumpe 17');
+  await oeffneMaschine(page, 'Pumpe 17');
   await page.waitForTimeout(2500);
 
   // ── Der Weg hinein ──────────────────────────────────────────────────────
@@ -942,7 +921,20 @@ try {
     .locator('.tab-button[data-tab="details"]')
     .click({ force: true, timeout: 6000 })
     .catch(() => {});
-  await page.waitForTimeout(1600);
+  // Der Balken wächst erst nach dem Aufschlagen auf seine Breite. Gewartet wird
+  // auf ihn, nicht auf die Uhr: Auf einer beschäftigten Maschine war er nach
+  // 1,6 s noch bei 0 px. Wächst er gar nicht, meldet es die Prüfung unten.
+  await page
+    .waitForFunction(
+      () =>
+        [...document.querySelectorAll('#tab-details .ranking-bar')].some(
+          (b) => b.getBoundingClientRect().width >= 1
+        ),
+      null,
+      { timeout: 8000 }
+    )
+    .catch(() => {});
+  await page.waitForTimeout(800);
 
   const detail = await page.evaluate(() => {
     const feld = document.getElementById('tab-details');

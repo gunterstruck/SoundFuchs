@@ -53,6 +53,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { schreibeKlang } from './klang.mjs';
+import { oeffneMaschine, standortEinlegen, zumStandort } from './startweg.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -155,6 +156,13 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 });
 
+/** Der Bestand beider Teile. Gleichartig, damit der Standort eine Reihe kennt. */
+const BESTAND = {
+  standort: 'Werk Nord',
+  flotte: 'Kompressoren',
+  maschinen: ['Kompressor 1', 'Kompressor 2', 'Kompressor 3'],
+};
+
 const befunde = [];
 const pruefe = (bedingung, text) => {
   if (!bedingung) befunde.push(text);
@@ -188,22 +196,39 @@ const AUFMASS_LESBARKEIT = () => {
   };
   // Der Grund ist nicht die eigene Hintergrundfarbe — die ist meist
   // durchsichtig. Gesucht wird der erste Vorfahr, der wirklich deckt.
+  /**
+   * Der Grund hinter einem Text — alle Farben, die er haben kann.
+   *
+   * Seit 2.2 trägt die eine Handlung einen Farbverlauf. Der steht in
+   * `background-image`; `background-color` ist dort durchsichtig, und der
+   * Wächter rechnete weiße Schrift gegen die weiße Seite dahinter: 1:1.
+   * Gemessen wird deshalb gegen JEDE deckende Farbe des Verlaufs, und es zählt
+   * die ungünstigste — strenger als ein Mittelwert, nicht nachsichtiger.
+   */
   const grund = (el) => {
     let e = el;
     while (e) {
-      const teile = (getComputedStyle(e).backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
-      if (teile.length >= 3 && (teile.length < 4 || teile[3] > 0)) return teile.slice(0, 3);
+      const cs = getComputedStyle(e);
+      const verlauf = (cs.backgroundImage.match(/rgba?\([^)]*\)/g) ?? [])
+        .map((f) => f.match(/[\d.]+/g).map(Number))
+        .filter((t) => t.length < 4 || t[3] === 1)
+        .map((t) => t.slice(0, 3));
+      if (verlauf.length > 0) return verlauf;
+      const teile = (cs.backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+      if (teile.length >= 3 && (teile.length < 4 || teile[3] > 0)) return [teile.slice(0, 3)];
       e = e.parentElement;
     }
-    return [255, 255, 255];
+    return [[255, 255, 255]];
   };
   const kontrast = (el) => {
     const a = leuchte(zuRgb(getComputedStyle(el).color));
-    const b = leuchte(grund(el));
-    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    return Math.min(
+      ...grund(el).map((farbe) => {
+        const b = leuchte(farbe);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      })
+    );
   };
-  // Großer Text darf blasser sein — das ist keine Nachsicht, sondern die
-  // Regel: ab 24 px, oder ab 18,66 px wenn fett, reichen 3:1.
   const noetig = (el) => {
     const cs = getComputedStyle(el);
     const px = parseFloat(cs.fontSize);
@@ -354,32 +379,14 @@ try {
     page.on('pageerror', (e) => seitenfehler.push(e.message));
 
     await page.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(9000);
-    // Neu laden: Beim ersten Besuch kommen die Beispieldaten erst nach dem
-    // Start, und die bisherige Bestandsliste rendert nur beim Init. Der zweite
-    // Besuch ist der ehrliche Fall — dort steht der volle Bestand.
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(9000);
+    // Drei Maschinen an einem Standort: Der Rückweg aus einer Maschine führt
+    // dorthin, und die Runde braucht eine nächste. Bis 2.1 kam dieser Bestand
+    // aus den Beispieldaten und der Weg über die Karte; beides steht nicht mehr
+    // auf der Startseite (siehe `startweg.mjs`).
+    await standortEinlegen(page, BESTAND);
 
     // ── Bis zum Standort. Zählt nicht: Das ist die Schale, nicht die Reise. ──
-    for (let i = 0; i < 8; i += 1) {
-      if ((await page.locator('#map .customer-marker-wrapper').count()) > 0) break;
-      const stapel = page.locator('#map .cluster-wrapper');
-      if ((await stapel.count()) === 0) break;
-      await stapel.first().click({ force: true });
-      await page.waitForTimeout(1500);
-    }
-    await page
-      .locator('#map .customer-marker-wrapper')
-      .first()
-      .click({ force: true })
-      .catch(() => {});
-    await page.waitForTimeout(1000);
-    await page
-      .locator('.popup-scharnier')
-      .first()
-      .click()
-      .catch(() => {});
+    await zumStandort(page, BESTAND.maschinen[0]);
     await page.waitForTimeout(1400);
 
     const standortDa = await page.evaluate(
@@ -669,32 +676,11 @@ async function blattZuziehen(page) {
   await page.waitForTimeout(900);
 }
 
-/** Karte → Standort → Maschinenzeile. Zählt nicht: das ist die Schale. */
+/** Startseite → Maschinenzeile. Zählt nicht: das ist die Schale. */
 async function bisZurMaschine(page) {
-  for (let i = 0; i < 8; i += 1) {
-    if ((await page.locator('#map .customer-marker-wrapper').count()) > 0) break;
-    const stapel = page.locator('#map .cluster-wrapper');
-    if ((await stapel.count()) === 0) break;
-    await stapel.first().click({ force: true });
-    await page.waitForTimeout(1500);
-  }
-  await page
-    .locator('#map .customer-marker-wrapper')
-    .first()
-    .click({ force: true })
-    .catch(() => {});
-  await page.waitForTimeout(1000);
-  await page
-    .locator('.popup-scharnier')
-    .first()
-    .click()
-    .catch(() => {});
-  await page.waitForTimeout(1400);
-  await page
-    .locator('.standort-maschine')
-    .first()
-    .click({ force: true })
-    .catch(() => {});
+  // Der zweite Start läuft auf demselben Profil und bringt den Bestand mit.
+  if ((await page.locator('.sf-machine-row').count()) === 0) await standortEinlegen(page, BESTAND);
+  await oeffneMaschine(page, BESTAND.maschinen[0]);
   await page.waitForTimeout(2000);
 }
 
@@ -874,10 +860,22 @@ const AUFMASS_ERGEBNIS = () => {
     aktionsname: aktion?.textContent?.trim() ?? '',
     primaer: [...tiefe.querySelectorAll('button.primary')].filter(sichtbar).length,
     // Urteil UND Handlung ohne Scrollen im Bild.
-    ohneScrollen:
-      Boolean(kasten && urteilKasten) &&
-      kasten.bottom <= window.innerHeight &&
-      urteilKasten.bottom <= window.innerHeight,
+    /**
+     * „Im Bild" endet am Blattrand, nicht am Bildschirmrand.
+     *
+     * Das Analyseblatt schaut auf dem Handy unten rund 45 px heraus. Bis zum
+     * 28.12.2026 galt ein Urteil dahinter als sichtbar, solange es über der
+     * Bildschirmkante lag — zu sehen war es nicht.
+     */
+    ohneScrollen: (() => {
+      const blatt = document.getElementById('sidebar')?.getBoundingClientRect();
+      const liegtDrueber =
+        blatt && blatt.height > 0 && blatt.left <= 1 && blatt.width >= window.innerWidth - 2;
+      const kante = liegtDrueber ? Math.min(window.innerHeight, blatt.top) : window.innerHeight;
+      return (
+        Boolean(kasten && urteilKasten) && kasten.bottom <= kante && urteilKasten.bottom <= kante
+      );
+    })(),
     lupe: Boolean(document.querySelector('.hoerlupe')),
     quellen: [...document.querySelectorAll('.hoerlupe-quelle')].map((b) => b.textContent.trim()),
     hervorhebung: [...document.querySelectorAll('.hoerlupe-hervorhebung-knopf')]
@@ -1050,7 +1048,7 @@ try {
       gut.zuKlein.length === 0,
       `Fall B: Antippziele unter ${BUDGET.antippgroesse} px — ${gut.zuKlein.join(', ')}`
     );
-    // Die Runde. Der Standort der Beispieldaten hat mehrere Maschinen; nach
+    // Die Runde. Der eingelegte Standort hat mehrere Maschinen; nach
     // einer Prüfung muss dastehen, welche als Nächstes drankommt — und sie muss
     // beim Namen genannt sein. „Weiter" ohne Ziel wäre ein Sprung ins Ungewisse,
     // und die eigene Maschine als „nächste" wäre eine Runde von eins.
@@ -1682,7 +1680,17 @@ try {
     });
     await page.waitForTimeout(600);
     const tippsDanach = await pruefeUndWarte(page);
-    const schlecht = await page.evaluate(AUFMASS_ERGEBNIS);
+    /**
+     * „Ohne Scrollen" wird mit unten liegendem Blatt gemessen.
+     *
+     * Aufgezogen hat es dieser Lauf selbst, zwei Schritte weiter oben („Letzten
+     * Unterschied anhören"). Danach wird es wieder geöffnet: Die Hör-Lupe
+     * entsteht erst mit ihrem Reiter, und um die geht es im Rest von Fall A.
+     */
+    await blattZuziehen(page);
+    const { ohneScrollen } = await page.evaluate(AUFMASS_ERGEBNIS);
+    await blattAufziehen(page, 'zweid');
+    const schlecht = { ...(await page.evaluate(AUFMASS_ERGEBNIS)), ohneScrollen };
 
     console.log('\n=== Reise, Teil 4: Gegenprobe mit pfeifendem Klang (Fall A) ===');
     console.log(`  Tipps Messungsende → Ergebnis  ${tippsDanach}`);

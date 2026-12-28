@@ -7,9 +7,9 @@
  * Wiederholung der ersten Frage, sondern eine zweite — und sie braucht eine
  * eigene Antwort.
  *
- * Dieser Lauf misst, in welcher Sprache diese Antwort gegeben wird. Er kürzt
- * einen Flottenstandort der Beispieldaten auf zwei Maschinen, nimmt für beide
- * einen Normalzustand auf und lässt dann den Flottenlauf über beide laufen.
+ * Dieser Lauf misst, in welcher Sprache diese Antwort gegeben wird. Er legt
+ * einen Standort mit zwei gleichartigen Maschinen an, nimmt für beide einen
+ * Normalzustand auf und lässt dann den Flottenlauf über beide laufen.
  * Am Ende liest er, was dasteht.
  *
  * Ausgeführt wird gegen `dist/` — also vorher `npm run build`.
@@ -23,6 +23,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { schreibeKlang } from './klang.mjs';
+import { standortEinlegen, zumStandort } from './startweg.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -97,81 +98,20 @@ async function starte() {
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   page.on('pageerror', (e) => console.log('  ! Seitenfehler:', e.message));
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(9000);
   return { ctx, page };
 }
 
-/** Genau ein Standort mit genau zwei gleichartigen Maschinen. */
-async function aufZweiKuerzen(page) {
-  return page.evaluate(async () => {
-    const db = await new Promise((r, j) => {
-      const x = indexedDB.open('zanobot-db');
-      x.onsuccess = () => r(x.result);
-      x.onerror = () => j(x.error);
-    });
-    const alle = await new Promise((r, j) => {
-      const q = db.transaction('machines').objectStore('machines').getAll();
-      q.onsuccess = () => r(q.result);
-      q.onerror = () => j(q.error);
-    });
-    const proStandort = new Map();
-    for (const m of alle) {
-      if (!m.customerId) continue;
-      proStandort.set(m.customerId, [...(proStandort.get(m.customerId) ?? []), m]);
-    }
-    const flotte = [...proStandort.entries()].find(([, ms]) => ms.length === 4);
-    if (!flotte) return null;
-    const [standortId, maschinen] = flotte;
-    const sortiert = [...maschinen].sort((a, b) => a.name.localeCompare(b.name));
-    await new Promise((r, j) => {
-      const tx = db.transaction('machines', 'readwrite');
-      for (const m of sortiert.slice(2)) tx.objectStore('machines').delete(m.id);
-      for (const m of alle)
-        if (m.customerId !== standortId) tx.objectStore('machines').delete(m.id);
-      tx.oncomplete = () => r();
-      tx.onerror = () => j(tx.error);
-    });
-    const kunden = await new Promise((r, j) => {
-      const q = db.transaction('customers').objectStore('customers').getAll();
-      q.onsuccess = () => r(q.result);
-      q.onerror = () => j(q.error);
-    });
-    await new Promise((r, j) => {
-      const tx = db.transaction('customers', 'readwrite');
-      for (const k of kunden) if (k.id !== standortId) tx.objectStore('customers').delete(k.id);
-      tx.oncomplete = () => r();
-      tx.onerror = () => j(tx.error);
-    });
-    return {
-      standortId,
-      flotte: sortiert[0].fleetGroup,
-      namen: sortiert.slice(0, 2).map((m) => m.name),
-    };
-  });
-}
-
-/** Karte → der eine Standort. */
-async function zumStandort(page) {
-  for (let i = 0; i < 8; i += 1) {
-    if ((await page.locator('#map .customer-marker-wrapper').count()) > 0) break;
-    const stapel = page.locator('#map .cluster-wrapper');
-    if ((await stapel.count()) === 0) break;
-    await stapel.first().click({ force: true });
-    await page.waitForTimeout(1500);
-  }
-  await page
-    .locator('#map .customer-marker-wrapper')
-    .first()
-    .click({ force: true })
-    .catch(() => {});
-  await page.waitForTimeout(1000);
-  await page
-    .locator('.popup-scharnier')
-    .first()
-    .click()
-    .catch(() => {});
-  await page.waitForTimeout(1800);
-}
+/**
+ * Ein Standort mit genau ZWEI gleichartigen Maschinen.
+ *
+ * Bis 2.1 wurde er aus den Beispieldaten zurechtgekürzt. Die lädt der erste
+ * Start nicht mehr; der Bestand wird deshalb eingelegt (siehe `startweg.mjs`).
+ */
+const BESTAND = {
+  standort: 'Werk Nord',
+  flotte: 'Rührwerke',
+  maschinen: ['Rührwerk 1', 'Rührwerk 2'],
+};
 
 /**
  * Für DIESE Maschine einen Normalzustand aufnehmen — ausgewählt am Namen.
@@ -253,18 +193,12 @@ async function aufDenStandort(page) {
 
 try {
   const { ctx, page } = await starte();
-  const standort = await aufZweiKuerzen(page);
-  if (!standort) {
-    console.log('Kein Flottenstandort in den Beispieldaten — Lauf abgebrochen.');
-    process.exit(1);
-  }
-  console.log(`Flotte „${standort.flotte}": ${standort.namen.join(' und ')}\n`);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(9000);
-  await zumStandort(page);
+  await standortEinlegen(page, BESTAND);
+  console.log(`Flotte „${BESTAND.flotte}": ${BESTAND.maschinen.join(' und ')}\n`);
+  await zumStandort(page, BESTAND.maschinen[0]);
 
   console.log('=== Normalzustände aufnehmen ===');
-  for (const name of standort.namen) await normalzustandFuer(page, name);
+  for (const name of BESTAND.maschinen) await normalzustandFuer(page, name);
   const bereit = await page.evaluate(async () => {
     const db = await new Promise((r, j) => {
       const x = indexedDB.open('zanobot-db');

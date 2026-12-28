@@ -883,6 +883,17 @@ async function zeichne(maschine: Machine): Promise<void> {
       raeumeKlangbildAb();
       klangbild = bild;
       bildplatz.appendChild(bild.element);
+      /**
+       * Das Urteil steht direkt unter der Bildfläche, vor den Quellen.
+       *
+       * Es blieb unter dem Bild, wie entschieden (22.08.2026) — aber hinter den
+       * Quellenknöpfen rutschte es auf dem Handy unter den Bildschirmrand: Nach
+       * der Prüfung stand „Fertig" da und kein Ergebnis. Gefunden vom
+       * `wow`-Lauf am 28.12.2026. Die Bildfläche bewegt sich dadurch nicht.
+       */
+      const lage = urteilsblock.querySelector('.maschine-lage');
+      const quellen = bild.element.querySelector('.klangbild-quellen');
+      if (lage && quellen) quellen.before(lage);
     }
     /**
      * Dieselben Aufnahmen liegen ab jetzt auch im Analyseblatt.
@@ -1072,7 +1083,6 @@ async function zeichne(maschine: Machine): Promise<void> {
   const tonplatz = document.createElement('div');
   tonplatz.className = 'maschine-tonplatz';
   if (!frisch && letzte && zustand === 'ready') ziel.appendChild(tonplatz);
-
 
   if (!frisch && letzte && zustand === 'ready') {
     const { referenz, messungen } = await toeneDerMaschine(maschine);

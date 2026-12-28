@@ -1127,6 +1127,14 @@ class ZanobotApp {
    * dort aus, statt deren Logik nachzubauen.
    */
   private async oeffneEinstellungsfenster(): Promise<void> {
+    // Der Filter vom letzten Thema bleibt am Dialog stehen, wenn man ihn
+    // schließt. Stünde er auch hier noch, hielte die Frage unten alle anderen
+    // Themen für leer — so fehlten nach dem ersten Besuch fünf Menüzeilen, bis
+    // man die App neu lud (gefunden vom `attention`-Lauf am 28.12.2026).
+    // Der Rückweg „Alle Einstellungen" räumt Filter und Überschrift schon auf;
+    // es gibt ihn genau dann, wenn ein Filter steht.
+    document.querySelector<HTMLElement>('.settings-back')?.click();
+
     /**
      * Zeigt dieses Thema auf der aktuellen Stufe überhaupt etwas?
      *
@@ -1227,9 +1235,7 @@ class ZanobotApp {
           return true;
         });
         if (zeilen.length === 0) return '';
-        return (
-          `<section class="info-sheet-card"><p class="info-sheet-group">${escapeHtml(g.titel)}</p><div class="info-sheet-tiles">${zeilen.map(zeileHtml).join('')}</div></section>`
-        );
+        return `<section class="info-sheet-card"><p class="info-sheet-group">${escapeHtml(g.titel)}</p><div class="info-sheet-tiles">${zeilen.map(zeileHtml).join('')}</div></section>`;
       })
       .join('');
 

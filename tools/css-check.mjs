@@ -101,7 +101,8 @@ const lebt = (name) => {
 function alleStylesheets(ort) {
   const gefunden = [];
   for (const eintrag of readdirSync(ort)) {
-    const pfad = join(ort, eintrag);
+    // Schrägstriche auch unter Windows — sonst gilt der Stamm dort als eigener Code.
+    const pfad = join(ort, eintrag).replaceAll('\\', '/');
     if (statSync(pfad).isDirectory()) gefunden.push(...alleStylesheets(pfad));
     else if (eintrag.endsWith('.css')) gefunden.push(pfad);
   }
@@ -124,7 +125,7 @@ function alleStylesheets(ort) {
  * `tiefe.css` ist ausgenommen — sie ist die Grenzschicht und in diesem Haus
  * geschrieben. Sie zählt zum eigenen Bestand.
  */
-const STAMM_ORT = join(CSS_ORT, 'stamm');
+const STAMM_ORT = `${CSS_ORT}/stamm`;
 const istStamm = (pfad) =>
   pfad.startsWith(STAMM_ORT + '/') && !pfad.endsWith('tiefe.css');
 

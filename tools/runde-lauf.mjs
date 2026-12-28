@@ -35,6 +35,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { schreibeKlang } from './klang.mjs';
+import { standortEinlegen, zumStandort } from './startweg.mjs';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -99,82 +100,20 @@ async function starte() {
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   page.on('pageerror', (e) => console.log('  ! Seitenfehler:', e.message));
   await page.goto(`http://localhost:${port}/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(9000);
   return { ctx, page };
 }
 
 /**
- * Aus dem Flottenstandort (4 Maschinen) einen Zweier-Standort machen — und
- * alle anderen Standorte entfernen, damit die Karte genau einen Punkt zeigt
- * und der Weg dorthin nicht von Clustern abhängt.
+ * Ein Standort mit genau ZWEI gleichartigen Maschinen.
+ *
+ * Bis 2.1 wurde er aus den Beispieldaten zurechtgekürzt. Die lädt der erste
+ * Start nicht mehr; der Bestand wird deshalb eingelegt (siehe `startweg.mjs`).
  */
-async function aufZweiKuerzen(page) {
-  return page.evaluate(async () => {
-    const db = await new Promise((r, j) => {
-      const x = indexedDB.open('zanobot-db');
-      x.onsuccess = () => r(x.result);
-      x.onerror = () => j(x.error);
-    });
-    const alle = await new Promise((r, j) => {
-      const q = db.transaction('machines').objectStore('machines').getAll();
-      q.onsuccess = () => r(q.result);
-      q.onerror = () => j(q.error);
-    });
-    const proStandort = new Map();
-    for (const m of alle) {
-      if (!m.customerId) continue;
-      proStandort.set(m.customerId, [...(proStandort.get(m.customerId) ?? []), m]);
-    }
-    const flotte = [...proStandort.entries()].find(([, ms]) => ms.length === 4);
-    if (!flotte) return null;
-    const [standortId, maschinen] = flotte;
-    const sortiert = [...maschinen].sort((a, b) => a.name.localeCompare(b.name));
-    const weg = sortiert.slice(2);
-    await new Promise((r, j) => {
-      const tx = db.transaction('machines', 'readwrite');
-      for (const m of weg) tx.objectStore('machines').delete(m.id);
-      for (const m of alle)
-        if (m.customerId !== standortId) tx.objectStore('machines').delete(m.id);
-      tx.oncomplete = () => r();
-      tx.onerror = () => j(tx.error);
-    });
-    const kunden = await new Promise((r, j) => {
-      const q = db.transaction('customers').objectStore('customers').getAll();
-      q.onsuccess = () => r(q.result);
-      q.onerror = () => j(q.error);
-    });
-    await new Promise((r, j) => {
-      const tx = db.transaction('customers', 'readwrite');
-      for (const k of kunden) if (k.id !== standortId) tx.objectStore('customers').delete(k.id);
-      tx.oncomplete = () => r();
-      tx.onerror = () => j(tx.error);
-    });
-    return { standortId, bleiben: sortiert.slice(0, 2).map((m) => m.name) };
-  });
-}
-
-/** Karte → der eine Standort → Maschinenliste. */
-async function zumStandort(page) {
-  for (let i = 0; i < 8; i += 1) {
-    if ((await page.locator('#map .customer-marker-wrapper').count()) > 0) break;
-    const stapel = page.locator('#map .cluster-wrapper');
-    if ((await stapel.count()) === 0) break;
-    await stapel.first().click({ force: true });
-    await page.waitForTimeout(1500);
-  }
-  await page
-    .locator('#map .customer-marker-wrapper')
-    .first()
-    .click({ force: true })
-    .catch(() => {});
-  await page.waitForTimeout(1000);
-  await page
-    .locator('.popup-scharnier')
-    .first()
-    .click()
-    .catch(() => {});
-  await page.waitForTimeout(1800);
-}
+const BESTAND = {
+  standort: 'Werk Nord',
+  flotte: 'Rührwerke',
+  maschinen: ['Rührwerk 1', 'Rührwerk 2'],
+};
 
 const bild = async (page) =>
   page.evaluate(() => ({
@@ -248,16 +187,9 @@ async function durchspielen(page) {
 
 try {
   const { ctx, page } = await starte();
-  const standort = await aufZweiKuerzen(page);
-  if (!standort) {
-    console.log('Kein Flottenstandort in den Beispieldaten gefunden — Lauf abgebrochen.');
-    process.exit(1);
-  }
-  console.log(`Standort ${standort.standortId}: ${standort.bleiben.join(' und ')}\n`);
-
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(9000);
-  await zumStandort(page);
+  await standortEinlegen(page, BESTAND);
+  console.log(`Standort ${BESTAND.standort}: ${BESTAND.maschinen.join(' und ')}\n`);
+  await zumStandort(page, BESTAND.maschinen[0]);
   let jetzt = await bild(page);
   console.log(`Standortebene: ${jetzt.zeilen.length} Zeilen — ${jetzt.zeilen.join(' | ')}`);
   pruefe(jetzt.zeilen.length === 2, `Standort trägt zwei Maschinen (${jetzt.zeilen.length})`);
@@ -308,7 +240,7 @@ try {
   const draussen = await page.evaluate(() => document.body.classList.contains('tiefe-offen'));
   pruefe(!draussen, 'die Tür ist wieder zu');
 
-  await zumStandort(page);
+  await zumStandort(page, BESTAND.maschinen[0]);
   await page
     .locator('.standort-maschine')
     .first()
