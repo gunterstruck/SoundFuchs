@@ -8,7 +8,7 @@
  * Station plus den direkten Knopf zur Hauptanwendung.
  */
 
-import { getLocale, t } from '../i18n/index.js';
+import { getLanguage, t } from '../i18n/index.js';
 import { escapeHtml } from '@utils/sanitize.js';
 
 export interface SoundFuchsWegOptions {
@@ -38,7 +38,7 @@ function speakBtnHtml(step: number, isGerman: boolean): string {
 }
 
 export function mountSoundFuchsWeg(opts: SoundFuchsWegOptions): SoundFuchsWegHandle {
-  const isGerman = getLocale() === 'de';
+  const isGerman = getLanguage() === 'de';
   const mainLabel =
     opts.machineCount === 0
       ? `＋ ${t('cockpit.createFirstMachine')}`
@@ -79,6 +79,11 @@ export function mountSoundFuchsWeg(opts: SoundFuchsWegOptions): SoundFuchsWegHan
       <div class="sf-weg-track" id="sf-weg-track">
         <svg class="sf-weg-linie" aria-hidden="true">
           <defs>
+            <linearGradient id="sf-weg-verlauf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">
+              <stop offset="0" class="sf-weg-farbe-a" />
+              <stop offset="0.5" class="sf-weg-farbe-b" />
+              <stop offset="1" class="sf-weg-farbe-c" />
+            </linearGradient>
             <clipPath id="sf-weg-clip">
               <rect id="sf-weg-clip-rect" x="-60" y="-60" width="700" height="0" />
             </clipPath>
@@ -115,7 +120,7 @@ export function mountSoundFuchsWeg(opts: SoundFuchsWegOptions): SoundFuchsWegHan
               </div>
             </div>
             <div class="sf-mini-chips">
-              <span class="sf-mini-chip">100 % lokal</span>
+              <span class="sf-mini-chip">${escapeHtml(t('weg.card1Local'))}</span>
               <span class="sf-mini-chip">${escapeHtml(t('weg.card1Chip'))}</span>
             </div>
           </div>
@@ -142,21 +147,21 @@ export function mountSoundFuchsWeg(opts: SoundFuchsWegOptions): SoundFuchsWegHan
                 <g fill="currentColor" opacity="0.22">
                   <line x1="0" y1="34" x2="320" y2="34" stroke="currentColor" stroke-dasharray="3 4" />
                 </g>
-                <g fill="#0f766e">
+                <g class="sf-welle">
                   <rect x="14" y="24" width="7" height="20" rx="3.5" />
                   <rect x="28" y="16" width="7" height="36" rx="3.5" />
                   <rect x="42" y="10" width="7" height="48" rx="3.5" />
                   <rect x="56" y="20" width="7" height="28" rx="3.5" />
                   <rect x="70" y="12" width="7" height="44" rx="3.5" />
-                  <rect x="84" y="6" width="7" height="56" rx="3.5" fill="#d9468f" />
+                  <rect x="84" y="6" width="7" height="56" rx="3.5" class="hoch" />
                   <rect x="98" y="14" width="7" height="40" rx="3.5" />
                   <rect x="112" y="22" width="7" height="24" rx="3.5" />
                   <rect x="126" y="16" width="7" height="36" rx="3.5" />
-                  <rect x="140" y="9" width="7" height="50" rx="3.5" fill="#d9468f" />
+                  <rect x="140" y="9" width="7" height="50" rx="3.5" class="hoch" />
                   <rect x="154" y="18" width="7" height="32" rx="3.5" />
                   <rect x="168" y="24" width="7" height="20" rx="3.5" />
                   <rect x="182" y="13" width="7" height="42" rx="3.5" />
-                  <rect x="196" y="8" width="7" height="52" rx="3.5" fill="#d9468f" />
+                  <rect x="196" y="8" width="7" height="52" rx="3.5" class="hoch" />
                   <rect x="210" y="19" width="7" height="30" rx="3.5" />
                   <rect x="224" y="15" width="7" height="38" rx="3.5" />
                   <rect x="238" y="22" width="7" height="24" rx="3.5" />
@@ -218,7 +223,7 @@ export function mountSoundFuchsWeg(opts: SoundFuchsWegOptions): SoundFuchsWegHan
                   </linearGradient>
                 </defs>
                 <rect x="0" y="4" width="320" height="66" rx="10" fill="url(#sfSpecBg)" />
-                <path d="M 8 54 Q 60 44, 110 46 T 175 20 T 235 44 T 312 48" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" />
+                <path d="M 8 54 Q 60 44, 110 46 T 175 20 T 235 44 T 312 48" class="sf-spektrum-linie" fill="none" stroke-width="3" stroke-linecap="round" />
                 <rect x="148" y="8" width="54" height="58" rx="8" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3" />
                 <circle cx="175" cy="24" r="5" fill="#f59e0b" />
               </svg>
@@ -288,6 +293,7 @@ export function mountSoundFuchsWeg(opts: SoundFuchsWegOptions): SoundFuchsWegHan
   const randPath = opts.host.querySelector<SVGPathElement>('#sf-weg-rand')!;
   const gegangenPath = opts.host.querySelector<SVGPathElement>('#sf-weg-gegangen')!;
   const clipRect = opts.host.querySelector<SVGRectElement>('#sf-weg-clip-rect')!;
+  const verlauf = opts.host.querySelector<SVGLinearGradientElement>('#sf-weg-verlauf')!;
   const punkte = [...track.querySelectorAll<HTMLElement>('.sf-punkt')];
   const dotBtns = [...opts.host.querySelectorAll<HTMLButtonElement>('#sf-weg-punkte button')];
   const leisteText = opts.host.querySelector<HTMLElement>('#sf-weg-leiste-text')!;
@@ -349,13 +355,12 @@ export function mountSoundFuchsWeg(opts: SoundFuchsWegOptions): SoundFuchsWegHan
       });
     }
 
-    // Der Fuchs springt von Punkt zu Punkt direkt neben die erreichte Station
+    // Der Fuchs sitzt auf dem Weg, knapp über der erreichten Station. Neben ihr
+    // verdeckte er die Zeile „Schritt …".
     let ort = { x: startX(), y: 12 };
     if (erreicht > 0 && marken[erreicht - 1]) {
       const m = marken[erreicht - 1];
-      const cls = punkte[erreicht - 1].classList;
-      const dx = cls.contains('rechts') ? -44 : cls.contains('links') ? 44 : -50;
-      ort = { x: m.x + dx, y: m.y - 16 };
+      ort = punktAufHoehe(m.y - 42);
     }
     fuchs.style.left = `${ort.x}px`;
     fuchs.style.top = `${ort.y}px`;
@@ -382,13 +387,17 @@ export function mountSoundFuchsWeg(opts: SoundFuchsWegOptions): SoundFuchsWegHan
       const a = alle[i - 1];
       const b = alle[i];
       const dy = b.y - a.y;
-      const c1 =
-        i === 1
-          ? { x: a.x + 0.35 * dy * 0.3, y: a.y + dy * 0.35 }
-          : { x: a.x, y: a.y + dy * 0.55 };
-      const c2 = { x: b.x, y: b.y - dy * 0.55 };
+      // Der Seitenwechsel liegt hinter der Karte: Neben dem Text läuft der Weg
+      // am Rand, statt quer durch die Zeilen.
+      const karte = i > 1 ? punkte[i - 2].querySelector<HTMLElement>('.sf-station-card') : null;
+      const oben = karte ? punkte[i - 2].offsetTop + karte.offsetTop : 0;
+      const c1 = karte
+        ? { x: a.x, y: oben + karte.offsetHeight }
+        : { x: a.x + 0.35 * dy * 0.3, y: a.y + dy * 0.35 };
+      const c2 = { x: b.x, y: karte ? oben : b.y - dy * 0.55 };
       d += ` C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${b.x} ${b.y}`;
     }
+    verlauf.setAttribute('y2', String(marken[marken.length - 1].y));
     for (const p of [restPath, randPath, gegangenPath]) p.setAttribute('d', d);
     laufen();
   };

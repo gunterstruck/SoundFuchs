@@ -606,13 +606,20 @@ async function zeichne(maschine: Machine): Promise<void> {
     });
     titelzeile.appendChild(zuletzt);
   }
-  ziel.appendChild(kopf);
+
+  // Name, letzter Stand und die eine Handlung stehen zusammen in der ersten
+  // Karte, wie „Aktive Maschine" auf der Startseite. Sie steht in jedem Zustand
+  // gleich da, damit das Klangbild darunter nicht springt.
+  const fokus = document.createElement('section');
+  fokus.className = 'sf-card sf-card--focus maschine-fokus';
+  ziel.appendChild(fokus);
+  fokus.appendChild(kopf);
 
   // ── Der Fingerabdruck, einmal ────────────────────────────────────────────
   const geradeGelernt = fingerabdruckZeigen;
   if (geradeGelernt) {
     fingerabdruckZeigen = false;
-    await zeichneFingerabdruck(ziel, maschine);
+    await zeichneFingerabdruck(fokus, maschine);
   }
 
   // ── Die eine Handlung ────────────────────────────────────────────────────
@@ -661,7 +668,7 @@ async function zeichne(maschine: Machine): Promise<void> {
   const rueckweg = document.querySelector<HTMLElement>('.tiefe-zurueck');
   if (rueckweg) aktionszeile.appendChild(rueckweg);
   aktionszeile.appendChild(knopf);
-  ziel.appendChild(aktionszeile);
+  fokus.appendChild(aktionszeile);
 
   /**
    * ── EIN GERÄUSCH MITBRINGEN ──────────────────────────────────────────────
@@ -707,7 +714,7 @@ async function zeichne(maschine: Machine): Promise<void> {
       },
     });
   });
-  ziel.appendChild(mitbringen);
+  fokus.appendChild(mitbringen);
 
   /**
    * ── DER VERLAUF, BEIM ANKOMMEN SICHTBAR ──────────────────────────────────

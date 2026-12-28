@@ -32,6 +32,16 @@ describe('Mini-Schulungen', () => {
     expect(core?.steps).toContainEqual({ type: 'run', action: 'showDeviation' });
   });
 
+  it('zeigt auf Kacheln der Startseite, nicht auf die ausgeblendeten Kartenknöpfe', () => {
+    const ziele = SHOWCASE_STORIES.flatMap((story) =>
+      story.steps.flatMap((step) => ('selector' in step && step.selector ? [step.selector] : []))
+    );
+    expect(ziele).toContain('#sf-tool-import');
+    expect(ziele).toContain('#sf-tool-detect');
+    expect(ziele).not.toContain('#btn-schnellcheck');
+    expect(ziele).not.toContain('#btn-sound-detect');
+  });
+
   it('löst in der Import-Schulung keinen echten Dateidialog aus', () => {
     const imported = showcaseStory('import');
     expect(

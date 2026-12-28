@@ -38,6 +38,7 @@ import './styles/stamm/tiefe.css';
 import './styles/scharnier.css';
 import './styles/farbwelten.css';
 import './styles/weg.css';
+import './styles/fuchs-himmel.css';
 
 import { initDB, getDBStats } from '@data/db.js';
 import { toast } from '@ui/components/Toast.js';
@@ -53,7 +54,9 @@ import { GlobalSearch } from '@ui/GlobalSearch.js';
 import { InfoBottomSheet } from '@ui/components/InfoBottomSheet.js';
 import { initShowcase, openShowcase } from '@ui/showcase.js';
 import { initFoxFarbwelt, currentFarbwelt, nextFarbwelt, setFarbwelt } from '@ui/farbwelt.js';
+import { MASCHINE_GEWAEHLT, type MaschineGewaehltDetail } from '@ui/shell/ereignisse.js';
 import { SoundFuchsCockpit } from '@ui/cockpit.js';
+import { initFuchsHimmel } from '@ui/fuchsHimmel.js';
 import { CustomerMap } from '@ui/components/CustomerMap.js';
 import { schaleAufbauen, zeigeKarte } from './stamm/ui/schale.js';
 import { releaseInheritedOrientationLock } from './stamm/core/viewport.js';
@@ -64,6 +67,7 @@ import {
   eineStufeZurueck,
   offeneEbene,
   offenerStandortId,
+  tiefeIstOffen,
   TIEFE_GESCHLOSSEN,
 } from './stamm/ui/scharnier.js';
 import { MASCHINENFENSTER_ABGEBROCHEN } from '@ui/phases/MachineDetailModal.js';
@@ -811,19 +815,23 @@ class ZanobotApp {
         this.offeneMaschine = machine;
       },
       openMachine: (machine) => this.oeffneMaschine(machine),
-      refreshMap: () => this.cockpit?.render(),
+      zeigeStartseite: (schulung) => this.cockpit?.zeigeFuerSchulung(schulung),
     });
 
     // SoundFuchs 2.1: Maschine zuerst („Der Weg 1–5“ + ruhiges 3-Widget-Cockpit)
     // und Farbwelt-Wechsler am Fuchskopf (Pastell-Tag ↔ Sternennacht).
     // Keine geografische Karte und keine externen Kartenkacheln beim Start.
+    initFuchsHimmel();
     initFoxFarbwelt();
     this.cockpit = new SoundFuchsCockpit({
       openMachine: (machine) => this.oeffneMaschine(machine),
       startWork: (machine) => this.starteArbeit(machine),
       openSettings: () => void this.oeffneEinstellungsfenster(),
       openScanner: () => {
-        document.getElementById('identify-tile-scan')?.click();
+        // Direkt der Scanner. Die Kachel „QR / Barcode" klappte nur einen
+        // Abschnitt der Bestandsseite auf, die auf der Startseite verborgen
+        // ist; von außen tat der Knopf nichts.
+        document.getElementById('scan-btn')?.click();
       },
       openQuickCompare: () => {
         document.getElementById('quick-compare-btn')?.click();
@@ -834,6 +842,22 @@ class ZanobotApp {
 
     document.addEventListener(TIEFE_GESCHLOSSEN, () => {
       void this.cockpit?.render();
+    });
+
+    /**
+     * Gescannt, per NFC angetippt oder am Klang erkannt: Die Maschine kommt
+     * ins Bild. Wer schon auf einer Maschinenseite arbeitet, bleibt dort.
+     */
+    document.addEventListener(MASCHINE_GEWAEHLT, (ereignis) => {
+      if (tiefeIstOffen()) return;
+      const { maschine, direktInDieArbeit } = (ereignis as CustomEvent<MaschineGewaehltDetail>)
+        .detail;
+      if (direktInDieArbeit) {
+        this.offeneMaschine = maschine;
+        oeffneTiefe(maschine.customerId ?? null, 'arbeit');
+      } else {
+        this.oeffneMaschine(maschine);
+      }
     });
 
     document.addEventListener(MASCHINENFENSTER_ABGEBROCHEN, () => {
@@ -1204,7 +1228,7 @@ class ZanobotApp {
         });
         if (zeilen.length === 0) return '';
         return (
-          `<p class="info-sheet-group">${escapeHtml(g.titel)}</p>` + zeilen.map(zeileHtml).join('')
+          `<section class="info-sheet-card"><p class="info-sheet-group">${escapeHtml(g.titel)}</p><div class="info-sheet-tiles">${zeilen.map(zeileHtml).join('')}</div></section>`
         );
       })
       .join('');

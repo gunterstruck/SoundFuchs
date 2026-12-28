@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Datenschutzerklärung – SoundFuchs</title>
   <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+  <script src="./theme-boot.js"></script>
   <style>
     :root { --primary: #0f766e; --ink: #1e2448; --muted: #566085; --bg: #f8f7ff; --card: #ffffff; --line: #ddd7f5; }
+    :root { --note: #e6faf6; --licht: linear-gradient(135deg, #ece6ff 0%, #f6f9ff 45%, #fff3e6 100%); color-scheme: light; }
+    :root[data-theme='night'] { --primary: #2dd4bf; --ink: #eeecfb; --muted: #b3afd4; --bg: #0b0a1a; --card: #17152f; --line: #393566; --note: #12303a; --licht: radial-gradient(circle at 90% 0%, #2a1f52 0%, #0b0a1a 60%); color-scheme: dark; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      background: var(--licht) fixed var(--bg);
       color: var(--ink);
       line-height: 1.65;
       padding: 28px 18px 48px;
@@ -21,7 +24,7 @@
       margin: 0 auto;
       background: var(--card);
       border: 1px solid var(--line);
-      border-radius: 20px;
+      border-radius: 26px;
       padding: 28px 26px;
     }
     h1 { margin: 0 0 6px; color: var(--primary); font-size: 1.7rem; }
@@ -29,7 +32,7 @@
     p, li { color: var(--ink); }
     .muted { color: var(--muted); font-size: 0.92rem; }
     .note {
-      background: #e6faf6;
+      background: var(--note);
       border-left: 4px solid var(--primary);
       padding: 12px 16px;
       border-radius: 10px;

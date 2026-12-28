@@ -68,7 +68,7 @@ export const zh: TranslationDict = {
     import: {
       title: '导入手机视频',
       blurb: '提取音轨、查看并如实继续处理。',
-      intro: '视频已经在手机里？“导入”可直接取得音轨，无需先填写表单。',
+      intro: '视频已经在手机里？“导入音频/视频”可直接取得音轨，无需先填写表单。',
       preview: '所选片段会进入真实的声音图。视频和音频都在本地处理。',
       noReference: '没有较早的正常状态，就无法诚实比较，因此也不会显示偏差百分比。',
       honest: '但仍可查看、聆听，并把录音作为中性观察生成简报，而不会编造诊断。',
@@ -2327,6 +2327,7 @@ export const zh: TranslationDict = {
     card1Name: '17号水泵',
     card1Sub: '2号车间 · 3号线（可选文本位置）',
     card1Chip: '无需地图与 GPS',
+    card1Local: '100% 本地',
     card2Badge: '正常声纹已保存',
     card3Title: '相似度 94% · 正常',
     card3Sub: '客观对比，而非自动诊断。',

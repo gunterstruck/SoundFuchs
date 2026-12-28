@@ -49,6 +49,7 @@ export class SoundFuchsCockpit {
   private container: HTMLElement | null = null;
   private navBtn: HTMLButtonElement | null = null;
   private view: HomeView = 'cockpit';
+  private ansichtVorSchulung: HomeView | null = null;
   private searchQuery = '';
   private showAllMachines = false;
   private dialog: HTMLDialogElement | null = null;
@@ -109,6 +110,19 @@ export class SoundFuchsCockpit {
     this.stopThorsten();
     this.view = 'weg';
     void this.render();
+  }
+
+  /** Die Mini-Schulungen zeigen auf Kacheln des Cockpits; danach steht wieder die vorige Ansicht da. */
+  public async zeigeFuerSchulung(an: boolean): Promise<void> {
+    if (an) {
+      this.stopThorsten();
+      this.ansichtVorSchulung ??= this.view;
+      this.view = 'cockpit';
+    } else if (this.ansichtVorSchulung) {
+      this.view = this.ansichtVorSchulung;
+      this.ansichtVorSchulung = null;
+    }
+    await this.render();
   }
 
   private markWegSeen(): void {

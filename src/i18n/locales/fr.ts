@@ -83,7 +83,7 @@ export const fr: TranslationDict = {
       title: 'Importer une vidéo du téléphone',
       blurb: "Extraire le son, l'examiner et poursuivre sans exagérer.",
       intro:
-        "La vidéo est déjà sur le téléphone ? Importer récupère sa piste audio sans imposer d'abord un formulaire.",
+        "La vidéo est déjà sur le téléphone ? « Fichier / vidéo » récupère sa piste audio sans imposer d'abord un formulaire.",
       preview:
         "L'extrait choisi apparaît dans la véritable image sonore. Vidéo et son sont traités localement.",
       noReference:
@@ -2503,6 +2503,7 @@ export const fr: TranslationDict = {
     card1Name: 'Pompe 17',
     card1Sub: 'Hall 2 · Ligne 3 (lieu texte optionnel)',
     card1Chip: 'Sans carte ni GPS',
+    card1Local: '100 % local',
     card2Badge: 'État normal enregistré',
     card3Title: 'Similarité 94 % · normal',
     card3Sub: 'Comparaison objective plutôt que diagnostic automatique.',

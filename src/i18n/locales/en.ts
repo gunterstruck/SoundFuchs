@@ -78,7 +78,7 @@ export const en: TranslationDict = {
       title: 'Bring a phone video',
       blurb: 'Extract its audio, inspect it and continue honestly.',
       intro:
-        'Already have a video on your phone? Import takes its audio track without asking for a setup form first.',
+        'Already have a video on your phone? “Check file / video” takes its audio track without asking for a setup form first.',
       preview:
         'The selected section appears in the real sound image. Video and audio are processed locally.',
       noReference:
@@ -2831,6 +2831,7 @@ export const en: TranslationDict = {
     card1Name: 'Pump 17',
     card1Sub: 'Hall 2 · Line 3 (optional text location)',
     card1Chip: 'No map or GPS',
+    card1Local: '100% local',
     card2Badge: 'Normal state saved',
     card3Title: 'Similarity 94% · normal',
     card3Sub: 'Objective comparison instead of automated diagnosis.',

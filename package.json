@@ -1,6 +1,6 @@
 {
   "name": "soundfuchs",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "SoundFuchs - Industrial Machine Diagnostics PWA using GMIA Algorithm",
   "type": "module",
   "scripts": {

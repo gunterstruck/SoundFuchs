@@ -60,7 +60,8 @@ export interface ShowcaseDeps {
   currentMachine: () => Machine | null;
   useMachine: (machine: Machine | null) => void;
   openMachine: (machine: Machine) => void;
-  refreshMap: () => Promise<void> | void;
+  /** Startseite zeichnen; während einer Schulung immer das Cockpit, danach die vorige Ansicht. */
+  zeigeStartseite: (schulung: boolean) => Promise<void> | void;
 }
 
 interface DemoSession {
@@ -458,7 +459,7 @@ async function runAction(action: string): Promise<void> {
     case 'showMap':
       schliesseTiefe();
       zeigeKarte();
-      await deps?.refreshMap();
+      await deps?.zeigeStartseite(true);
       await sleep(450);
       return;
     case 'prepareEmptyMachine': {
@@ -506,7 +507,7 @@ async function runAction(action: string): Promise<void> {
       await ensureReference();
       schliesseTiefe();
       zeigeKarte();
-      await deps?.refreshMap();
+      await deps?.zeigeStartseite(true);
       await sleep(450);
       return;
     case 'showListening': {
@@ -592,7 +593,7 @@ async function restore(): Promise<void> {
   deps?.useMachine(previous?.machine ?? null);
   session = null;
   await cleanupStaleShowcaseData();
-  await deps?.refreshMap();
+  await deps?.zeigeStartseite(false);
   if (previous?.depthOpen) oeffneTiefe(previous.siteId, previous.level);
   else {
     schliesseTiefe();

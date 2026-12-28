@@ -20,12 +20,14 @@
     radial-gradient(circle at 16% 62%, rgba(200, 247, 234, 0.62) 0%, transparent 46%),
     radial-gradient(circle at 88% 86%, rgba(214, 236, 255, 0.74) 0%, transparent 48%),
     linear-gradient(180deg, #faf8ff 0%, #f6f9ff 50%, #fffbf4 100%);
-  --sf-dots:
-    radial-gradient(circle 6px at 7% 14%, rgba(251, 113, 133, 0.45) 0 5px, transparent 6px),
-    radial-gradient(circle 5px at 92% 11%, rgba(245, 158, 11, 0.5) 0 4px, transparent 5px),
-    radial-gradient(circle 5px at 84% 30%, rgba(56, 189, 248, 0.48) 0 4px, transparent 5px),
-    radial-gradient(circle 6px at 9% 50%, rgba(16, 185, 129, 0.44) 0 5px, transparent 6px),
-    radial-gradient(circle 5px at 93% 68%, rgba(139, 92, 246, 0.42) 0 4px, transparent 5px);
+  /* Die eine Farbsprache der Fuchs-Familie: Türkis → Blau → Violett.
+     Der Verlauf gehört der Haupthandlung und dem Weg; Grün, Gelb und Rot
+     bleiben allein dem Zustand einer Maschine vorbehalten. */
+  --sf-verlauf: linear-gradient(120deg, #0f766e 0%, #2563eb 52%, #7c3aed 100%);
+  --sf-verlauf-text: linear-gradient(120deg, #0f766e 0%, #2563eb 52%, #7c3aed 100%);
+  --sf-schein: 0 0 0 1px rgba(124, 58, 237, 0.14), 0 10px 26px rgba(37, 99, 235, 0.24);
+  --sf-glas: rgba(255, 255, 255, 0.8);
+  --sf-glas-weich: rgba(243, 241, 254, 0.78);
 
   --sf-card: #ffffff;
   --sf-card-soft: #f3f1fe;
@@ -33,14 +35,9 @@
   --sf-card-shadow: 0 10px 28px rgba(99, 91, 255, 0.08), 0 2px 8px rgba(30, 36, 72, 0.05);
   --sf-ink: #1e2448;
   --sf-muted: #566085;
-  --sf-violet: #635bff;
-  --sf-warm: #c95d0a;
-  --sf-warm-hover: #ad4d06;
-  --sf-warm-ink: #ffffff;
+  --sf-violet: #6d28d9;
   --sf-teal: #0f766e;
   --sf-teal-soft: #e6faf6;
-  --sf-topbar-bg: rgba(255, 255, 255, 0.88);
-  --sf-topbar-border: #ddd7f5;
 
   /* Übersteuerung der bestehenden SoundFuchs- & Stamm-Tokens für nahtlose Tiefe */
   --primary-color: #0f766e;
@@ -75,33 +72,27 @@
 :root[data-theme='night'] {
   color-scheme: dark;
 
-  --sf-page-bg: #081326;
+  --sf-page-bg: #0b0a1a;
   --sf-page-image:
-    radial-gradient(circle at 18% 12%, rgba(99, 102, 241, 0.22) 0%, transparent 46%),
-    radial-gradient(circle at 86% 18%, rgba(45, 212, 191, 0.14) 0%, transparent 44%),
-    radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.1) 0%, transparent 48%),
-    linear-gradient(180deg, #081326 0%, #0b1931 55%, #071122 100%);
-  --sf-dots:
-    radial-gradient(circle 1.6px at 12% 18%, rgba(255, 255, 255, 0.65) 0 1.5px, transparent 2px),
-    radial-gradient(circle 2px at 88% 14%, rgba(251, 191, 36, 0.68) 0 1.8px, transparent 2.4px),
-    radial-gradient(circle 1.4px at 76% 36%, rgba(186, 230, 253, 0.55) 0 1.3px, transparent 1.8px),
-    radial-gradient(circle 1.8px at 18% 64%, rgba(45, 212, 191, 0.52) 0 1.6px, transparent 2.1px),
-    radial-gradient(circle 1.5px at 90% 78%, rgba(255, 255, 255, 0.5) 0 1.4px, transparent 2px);
+    radial-gradient(circle at 8% 4%, rgba(45, 212, 191, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 92% 8%, rgba(139, 92, 246, 0.26) 0%, transparent 46%),
+    radial-gradient(circle at 50% 96%, rgba(37, 99, 235, 0.2) 0%, transparent 50%),
+    linear-gradient(180deg, #0b0a1a 0%, #0f0e26 55%, #0b0a1a 100%);
+  --sf-verlauf: linear-gradient(120deg, #0f766e 0%, #2563eb 48%, #7c3aed 100%);
+  --sf-verlauf-text: linear-gradient(120deg, #2dd4bf 0%, #60a5fa 48%, #a78bfa 100%);
+  --sf-schein: 0 0 0 1px rgba(167, 139, 250, 0.26), 0 10px 32px rgba(99, 102, 241, 0.34);
+  --sf-glas: rgba(24, 22, 52, 0.74);
+  --sf-glas-weich: rgba(40, 37, 82, 0.6);
 
-  --sf-card: #10203c;
-  --sf-card-soft: #172b4d;
-  --sf-card-border: #253d66;
+  --sf-card: #17152f;
+  --sf-card-soft: #221f45;
+  --sf-card-border: #393566;
   --sf-card-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
   --sf-ink: #f1f5f9;
-  --sf-muted: #a6b7d0;
-  --sf-violet: #a5b4fc;
-  --sf-warm: #f59e0b;
-  --sf-warm-hover: #fbbf24;
-  --sf-warm-ink: #0f172a;
+  --sf-muted: #b3afd4;
+  --sf-violet: #c4b5fd;
   --sf-teal: #2dd4bf;
   --sf-teal-soft: rgba(45, 212, 191, 0.14);
-  --sf-topbar-bg: rgba(8, 19, 38, 0.88);
-  --sf-topbar-border: #22375c;
 
   --primary-color: #2dd4bf;
   --primary-hover: #14b8a6;
@@ -110,18 +101,18 @@
   --on-primary: #062124;
   --accent-color: #fbbf24;
 
-  --bg-primary: #081326;
-  --bg-secondary: #0f1e38;
-  --bg-tertiary: #172b4d;
-  --bg-card: #10203c;
-  --bg-modal: #10203c;
+  --bg-primary: #0b0a1a;
+  --bg-secondary: #131128;
+  --bg-tertiary: #221f45;
+  --bg-card: #17152f;
+  --bg-modal: #17152f;
   --text-primary: #f1f5f9;
-  --text-secondary: #a6b7d0;
-  --text-muted: #93a7c4;
-  --border-color: #253d66;
-  --divider-color: #1e3357;
+  --text-secondary: #b3afd4;
+  --text-muted: #a5a0cb;
+  --border-color: #393566;
+  --divider-color: #2b2852;
 
-  --viz-bg: #071122;
+  --viz-bg: #0b0a1a;
   --viz-grid: rgba(148, 163, 184, 0.14);
   --viz-primary: rgba(45, 212, 191, 0.94);
   --viz-fill-top: rgba(45, 212, 191, 0.32);
@@ -131,12 +122,23 @@
   --color-primary: #2dd4bf;
   --color-primary-dark: #14b8a6;
   --color-primary-light: rgba(45, 212, 191, 0.16);
-  --color-bg: #081326;
-  --color-surface: #10203c;
-  --color-surface-2: #172b4d;
-  --color-border: #253d66;
+  --color-bg: #0b0a1a;
+  --color-surface: #17152f;
+  --color-surface-2: #221f45;
+  --color-border: #393566;
   --color-text: #f1f5f9;
-  --color-text-muted: #a6b7d0;
+  --color-text-muted: #b3afd4;
+}
+
+/* ── Ein Grund für alle Seiten ─────────────────────────────────────────────
+   Farbgrund und Fuchs-Himmel (styles/fuchs-himmel.css) liegen einmal hinter
+   der App. Startseite und Maschinenseiten sind darüber durchsichtig. */
+html {
+  background: var(--sf-page-bg);
+}
+
+body {
+  background: var(--sf-page-image) fixed;
 }
 
 /* ── Alte geografische Karten-Elemente auf der Startseite ausblenden ───────
@@ -153,10 +155,9 @@ body:not(.tiefe-offen) #sidebar-toggle {
 
 /* ── Ruhige, einzeilige Kopfzeile ────────────────────────────────────────── */
 .topbar {
-  background: var(--sf-topbar-bg) !important;
-  border-bottom: 1px solid var(--sf-topbar-border) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
   color: var(--sf-ink) !important;
   gap: 8px;
   padding: 0 12px;
@@ -257,6 +258,13 @@ body:not(.tiefe-offen) #sidebar-toggle {
   border: 1px solid var(--sf-card-border);
 }
 
+/* Auf einer Maschinenseite führt „‹ Übersicht" zurück. „Der Weg" würde dort
+   nur hinter der Seite umschalten und nähme der Suche den Platz. */
+body.tiefe-offen .sf-nav-pill,
+body.tiefe-offen .sf-topbar-spacer {
+  display: none;
+}
+
 /* Im Cockpit-Modus Suche aus der schmalen Topbar in Widget 2 legen */
 body:not(.tiefe-offen) .topbar .search-wrap {
   display: none;
@@ -295,19 +303,8 @@ body:not(.tiefe-offen) .topbar .search-wrap {
   z-index: 10;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  background-color: var(--sf-page-bg);
-  background-image: var(--sf-page-image);
   color: var(--sf-ink);
   padding: 14px 12px calc(28px + env(safe-area-inset-bottom, 0px));
-}
-
-.sf-home::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image: var(--sf-dots);
 }
 
 body.tiefe-offen .sf-home {
@@ -327,16 +324,15 @@ body.tiefe-offen .sf-home {
 
 /* ── Gemeinsame Widget-Karten ────────────────────────────────────────────── */
 .sf-card {
-  background: var(--sf-card);
+  background: var(--sf-glas);
   border: 1px solid var(--sf-card-border);
-  border-radius: 22px;
+  border-radius: 26px;
   padding: 18px 16px;
   box-shadow: var(--sf-card-shadow);
 }
 
 .sf-card--focus {
-  border-width: 1.5px;
-  border-color: var(--sf-teal);
+  box-shadow: var(--sf-schein);
 }
 
 .sf-eyebrow {
@@ -345,7 +341,7 @@ body.tiefe-offen .sf-home {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--sf-teal);
+  color: var(--sf-violet);
 }
 
 .sf-card-head {
@@ -424,9 +420,9 @@ body.tiefe-offen .sf-home {
   min-height: 50px;
   padding: 12px 18px;
   border: none;
-  border-radius: 16px;
-  background: var(--sf-warm);
-  color: var(--sf-warm-ink);
+  border-radius: 999px;
+  background: var(--sf-verlauf);
+  color: #ffffff;
   font-size: 1rem;
   font-weight: 800;
   cursor: pointer;
@@ -434,23 +430,23 @@ body.tiefe-offen .sf-home {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 8px 20px rgba(201, 93, 10, 0.24);
+  box-shadow: var(--sf-schein);
   transition:
     transform 0.12s ease,
-    background 0.15s ease;
+    filter 0.15s ease;
 }
 
 .sf-btn-primary:hover {
-  background: var(--sf-warm-hover);
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
 .sf-btn-secondary {
   min-height: 42px;
   padding: 9px 14px;
-  border-radius: 14px;
+  border-radius: 999px;
   border: 1px solid var(--sf-card-border);
-  background: var(--sf-card-soft);
+  background: var(--sf-glas-weich);
   color: var(--sf-ink);
   font-size: 0.86rem;
   font-weight: 700;
@@ -505,7 +501,7 @@ body.tiefe-offen .sf-home {
   min-height: 42px;
   padding: 8px 14px;
   margin-bottom: 10px;
-  border-radius: 14px;
+  border-radius: 999px;
   border: 1px solid var(--sf-card-border);
   background: var(--sf-card-soft);
   color: var(--sf-ink);
@@ -525,9 +521,9 @@ body.tiefe-offen .sf-home {
   width: 100%;
   min-height: 52px;
   padding: 10px 12px;
-  border-radius: 15px;
+  border-radius: 18px;
   border: 1px solid var(--sf-card-border);
-  background: var(--sf-card-soft);
+  background: var(--sf-glas-weich);
   color: var(--sf-ink);
   display: flex;
   align-items: center;
@@ -615,9 +611,9 @@ body.tiefe-offen .sf-home {
 .sf-tool-tile {
   min-height: 54px;
   padding: 10px 12px;
-  border-radius: 15px;
+  border-radius: 18px;
   border: 1px solid var(--sf-card-border);
-  background: var(--sf-card-soft);
+  background: var(--sf-glas-weich);
   color: var(--sf-ink);
   font-size: 0.85rem;
   font-weight: 700;
@@ -707,7 +703,7 @@ body.tiefe-offen .sf-home {
 }
 
 .sf-weg-step.is-speaking {
-  border-color: var(--sf-warm);
+  border-color: var(--sf-violet);
   transform: translateY(-1px);
 }
 
@@ -789,11 +785,270 @@ body.tiefe-offen .sf-home {
   cursor: pointer;
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   DIE SEITEN DAHINTER – dieselben Karten, derselbe Himmel
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body .zanobo-tiefe {
+  background: transparent;
+  /* Beim Anspringen eines Abschnitts bleibt Platz für den klebenden Rückweg. */
+  scroll-padding-top: 64px;
+}
+
+/* Angesprungen wird der Inhalt unter der Kopfzeile des Abschnitts – ohne diesen
+   Zuschlag lag der Rückweg mitten auf der Überschrift. */
+body.tiefe-arbeit .zanobo-tiefe {
+  scroll-padding-top: 160px;
+}
+
+/* Zugeklapptes Blatt: nur der Griff, keine angeschnittenen Reiter darunter. */
+body.tiefe-offen .sidebar:not(.open) .tabs {
+  visibility: hidden;
+}
+
+/* Während an einer Maschine gearbeitet wird, ist keine andere gefragt. */
+body.tiefe-arbeit .zanobo-tiefe > .fab-row {
+  display: none;
+}
+
+/* Basis / Profi: im Dunkeln stand hier ein heller Streifen mit heller Schrift. */
+body .mobile-topnav .depth-switch,
+body .sidebar > .depth-switch {
+  background: var(--sf-glas);
+  border-color: var(--sf-card-border);
+}
+
+body .mobile-topnav .depth-switch .seg,
+body .sidebar > .depth-switch .seg {
+  color: var(--sf-muted);
+}
+
+body .mobile-topnav .depth-switch .seg.active,
+body .sidebar > .depth-switch .seg.active {
+  background: var(--sf-verlauf);
+  color: #ffffff;
+}
+
+/* Die Haupthandlung sieht überall gleich aus. */
+body .zanobo-tiefe button.primary:not(.maschine-aktion-abbruch),
+body #showcase-dialog button.primary {
+  border-color: transparent;
+  background: var(--sf-verlauf);
+  background-origin: border-box;
+  color: #ffffff;
+  box-shadow: var(--sf-schein);
+}
+
+/* Knöpfe der Fachseiten und Fenster: runde Form, normale Schreibweise. */
+body .action-btn,
+body .modal-content .action-btn {
+  border-width: 1px;
+  border-radius: 999px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.zanobo-tiefe .action-btn.diagnose-main-btn,
+.zanobo-tiefe .action-btn.reference-main-btn,
+body #record-btn,
+body .modal-btn.btn-primary,
+body #create-machine-btn,
+body #machine-detail-select-btn {
+  border-color: transparent;
+  background: var(--sf-verlauf);
+  background-origin: border-box;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: var(--sf-schein);
+}
+
+/* Überschriften in normaler Schreibweise, wie auf der Startseite. */
+body .container-title,
+body .modal-header h3,
+body .bottomsheet-title,
+body .modal-btn {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body .container-title,
+body .modal-header h3,
+body .bottomsheet-title {
+  color: var(--sf-ink);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+body .modal-btn {
+  border-radius: 999px;
+}
+
+/* Der Stamm sperrt die App im Handy-Querformat und zeigt dazu einen Hinweis.
+   Den Hinweis gibt es hier nicht – die App stand quer also einfach still. */
+body #app {
+  pointer-events: auto;
+  user-select: auto;
+}
+
+/* Hauptknöpfe im Schnellvergleich: derselbe Verlauf wie überall. */
+body .fleet-guided-start-btn,
+body .qc-next-btn:not(:disabled),
+body .qc-save-fleet-btn,
+body .fleet-result-btn-save {
+  border: 0;
+  border-radius: 999px;
+  background: var(--sf-verlauf);
+  color: #ffffff;
+}
+
+/* Einstellungen: jedes Thema ist eine eigene Karte. */
+body .setting-category {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid var(--sf-card-border);
+  border-radius: 22px;
+  background: var(--sf-card-soft);
+}
+
+body .setting-category-title {
+  border-bottom: 0;
+  color: var(--sf-ink);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body .fleet-modal-header h3 {
+  color: var(--sf-ink);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Maschinenseite: Karte 1 ist die Maschine, Karte 2 ihr Verlauf. */
+.maschine-fokus {
+  margin-top: 8px;
+}
+
+.maschine-fokus .maschine-kopf h2 {
+  margin: 0;
+  font-weight: 800;
+}
+
+.maschine-fokus .maschine-titelzeile {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.maschine-fokus .maschine-mitbringen {
+  border-radius: 999px;
+  background: var(--sf-glas-weich);
+}
+
+.maschine-fokus .maschine-zuletzt {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sf-glas-weich);
+  color: var(--sf-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+body .maschine-verlauf-streifen {
+  margin-top: 14px;
+  padding: 16px 16px 10px;
+  border-color: var(--sf-card-border);
+  border-radius: 26px;
+  background: var(--sf-glas);
+  box-shadow: var(--sf-card-shadow);
+  color: var(--sf-ink);
+  text-decoration: none;
+}
+
+/* Einstellungen & mehr: vier Karten mit Kacheln statt einer langen Liste. */
+.bottomsheet {
+  max-height: 88dvh;
+  border-radius: 26px 26px 0 0;
+  background: var(--bg-primary);
+}
+
+.bottomsheet-body {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.info-sheet-card {
+  margin-bottom: 12px;
+  padding: 14px;
+  border: 1px solid var(--sf-card-border);
+  border-radius: 26px;
+  background: var(--sf-card);
+}
+
+.info-sheet-card .info-sheet-group {
+  margin: 0 0 8px 4px;
+  color: var(--sf-violet);
+}
+
+.info-sheet-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: 8px;
+}
+
+.info-sheet-tiles .info-sheet-row {
+  gap: 9px;
+  min-height: 54px;
+  padding: 9px 12px;
+  border: 1px solid var(--sf-card-border);
+  border-radius: 18px;
+  background: var(--sf-card-soft);
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.info-sheet-tiles .info-sheet-label {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.info-sheet-tiles .info-sheet-row:hover {
+  border-color: var(--sf-violet);
+}
+
+.info-sheet-tiles .info-sheet-arrow {
+  display: none;
+}
+
+/* Mini-Schulungen: Kacheln in ihrer natürlichen Höhe, nicht gestreckt. */
+.sc-tiles {
+  align-content: start;
+}
+
+body .sc-tile {
+  border-color: var(--sf-card-border);
+  border-radius: 18px;
+  background: var(--sf-card-soft);
+}
+
+body #showcase-dialog {
+  border-radius: 26px;
+}
+
+/* Meldungen: abgerundet statt Pille. Bei mehreren Zeilen schnitt die
+   Pillenform in den Text. */
+body .toast {
+  border-radius: 18px;
+}
+
 /* ── Schlankes „Neue Maschine“-Dialogfenster ─────────────────────────────── */
 dialog.sf-new-dialog {
   width: min(440px, calc(100vw - 24px));
   border: 1px solid var(--sf-card-border);
-  border-radius: 22px;
+  border-radius: 26px;
+  /* Der Stamm nimmt allen Elementen den Außenabstand; ohne diese Zeile klebte
+     das Fenster links oben statt in der Mitte. */
+  margin: auto;
   padding: 20px 18px;
   background: var(--sf-card);
   color: var(--sf-ink);
@@ -840,7 +1095,9 @@ dialog.sf-new-dialog::backdrop {
   margin-top: 18px;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 1201px),
+  (min-width: 901px) and (orientation: landscape),
+  (min-width: 769px) and (orientation: landscape) and (min-height: 521px) {
   .sf-home {
     padding: 22px 24px 40px;
   }

@@ -393,8 +393,9 @@ body.showcase-running .brand-icon {
   #showcase-dialog {
     width: calc(100vw - 12px);
     max-width: none;
-    height: calc(100dvh - 12px);
+    height: fit-content;
     max-height: calc(100dvh - 12px);
+    margin: auto;
   }
   .sc-panel-head {
     padding: 11px 14px 4px;

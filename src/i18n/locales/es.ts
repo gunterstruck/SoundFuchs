@@ -82,7 +82,7 @@ export const es: TranslationDict = {
       title: 'Importar un vídeo del móvil',
       blurb: 'Extraer el audio, examinarlo y continuar con honestidad.',
       intro:
-        '¿El vídeo ya está en el móvil? Importar toma la pista de audio sin exigir antes un formulario.',
+        '¿El vídeo ya está en el móvil? «Archivo / vídeo» toma la pista de audio sin exigir antes un formulario.',
       preview:
         'El fragmento elegido aparece en la imagen sonora real. Vídeo y audio se procesan localmente.',
       noReference:
@@ -2484,6 +2484,7 @@ export const es: TranslationDict = {
     card1Name: 'Bomba 17',
     card1Sub: 'Nave 2 · Línea 3 (ubicación opcional en texto)',
     card1Chip: 'Sin mapa ni GPS',
+    card1Local: '100 % local',
     card2Badge: 'Estado normal guardado',
     card3Title: 'Similitud 94 % · normal',
     card3Sub: 'Comparación objetiva en lugar de diagnóstico automático.',

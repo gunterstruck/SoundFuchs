@@ -326,7 +326,12 @@ export class Router {
         : 'record-reference-content';
     document.dispatchEvent(
       new CustomEvent<MaschineGewaehltDetail>(MASCHINE_GEWAEHLT, {
-        detail: { abschnitt: naechsterAbschnitt, name: machine.name },
+        detail: {
+          abschnitt: naechsterAbschnitt,
+          name: machine.name,
+          maschine: machine,
+          direktInDieArbeit: this.quickCompareController.isActive,
+        },
       })
     );
 

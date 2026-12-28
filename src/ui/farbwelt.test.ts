@@ -57,7 +57,7 @@ describe('SoundFuchs Farbwelt-Wechsler', () => {
     setFarbwelt('night');
     expect(dataset.theme).toBe('night');
     expect(storageMap.get(FARBWELT_STORAGE_KEY)).toBe('night');
-    expect(metaContent).toBe('#081326');
+    expect(metaContent).toBe('#0b0a1a');
     expect(dispatched).toContain('soundfuchs:farbwelt');
 
     setFarbwelt('pastel');

@@ -118,7 +118,7 @@ export const SHOWCASE_STORIES: readonly ShowcaseStory[] = Object.freeze([
       {
         type: 'say',
         textKey: 'showcase.import.intro',
-        selector: '#btn-schnellcheck',
+        selector: '#sf-tool-import',
         ms: 3600,
       },
       { type: 'run', action: 'showImportedSound' },
@@ -155,7 +155,7 @@ export const SHOWCASE_STORIES: readonly ShowcaseStory[] = Object.freeze([
       {
         type: 'say',
         textKey: 'showcase.recognition.intro',
-        selector: '#btn-sound-detect',
+        selector: '#sf-tool-detect',
         ms: 3900,
       },
       { type: 'run', action: 'showListening' },

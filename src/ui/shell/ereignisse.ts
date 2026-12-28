@@ -7,6 +7,8 @@
  * was das für ihn bedeutet. Dieselbe Form wie `VIEW_LEVEL_EVENT`.
  */
 
+import type { Machine } from '@data/types.js';
+
 /**
  * Eine Maschine ist gewählt, der nächste Schritt ist gleich im Bild.
  *
@@ -16,6 +18,10 @@
 export const MASCHINE_GEWAEHLT = 'zanobot:maschine-gewaehlt';
 
 export interface MaschineGewaehltDetail {
+  /** Die Maschine selbst, damit die Startseite sie öffnen kann. */
+  maschine: Machine;
+  /** `true`, wenn gleich aufgenommen wird (Schnellvergleich) statt ausgewählt. */
+  direktInDieArbeit: boolean;
   abschnitt: string;
   /** Der Name der Maschine — er steht in der Zoomleiste über dem Prüfablauf. */
   name: string;

@@ -11,7 +11,7 @@
           : 'pastel';
     document.documentElement.dataset.theme = world;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', world === 'night' ? '#081326' : '#f8f7ff');
+    if (meta) meta.setAttribute('content', world === 'night' ? '#0b0a1a' : '#f8f7ff');
   } catch (_e) {
     document.documentElement.dataset.theme = 'pastel';
   }

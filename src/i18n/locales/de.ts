@@ -19,7 +19,7 @@ export const de: TranslationDict = {
     groupMachines: 'Maschinen',
     groupApp: 'App',
     recording: 'Aufnahme & Analyse',
-    room: 'Raum & Störgeräusche',
+    room: 'Raum & Stör\u00ADgeräusche',
     labels: 'NFC & QR schreiben',
     data: 'Daten sichern & zurücksetzen',
     vault: 'Tresor',
@@ -27,7 +27,7 @@ export const de: TranslationDict = {
     view: 'Ansicht: Basis oder Profi',
     map: 'Standortkarte',
     customerData: 'Standorte: Beispiele & Import',
-    tool: 'Auswertungswerkzeug',
+    tool: 'Auswertung',
   },
   showcase: {
     heading: 'SoundFuchs in fünf kurzen Schulungen',
@@ -88,7 +88,7 @@ export const de: TranslationDict = {
       title: 'Einen Handyfilm mitbringen',
       blurb: 'Tonspur übernehmen, ansehen und ehrlich weiterverwenden.',
       intro:
-        'Der Film liegt schon auf dem Handy? Über Import übernimmt SoundFuchs seine Tonspur – ohne vorheriges Formular.',
+        'Der Film liegt schon auf dem Handy? Über „Datei / Film prüfen“ übernimmt SoundFuchs seine Tonspur – ohne vorheriges Formular.',
       preview:
         'Der gewählte Ausschnitt landet im echten Klangbild. Film und Ton werden dabei lokal verarbeitet.',
       noReference:
@@ -2904,7 +2904,7 @@ export const de: TranslationDict = {
       'Maschinengeräusche lokal am Gerät vergleichen – komplett offline, ohne Konto und ohne Cloud.',
     thorstenPlay: 'Von Thorsten erklären lassen',
     thorstenStop: 'Stoppen',
-    thorstenHint: 'Ruhige Kurz-Erklärung zum Anhören (lokal, ohne Sprach-API)',
+    thorstenHint: 'Ruhige Kurz-Erklärung zum Anhören',
     thorstenPlaying: 'Thorsten erklärt Schritt {{step}} von 5…',
     speakStepAria: 'Schritt {{step}} anhören',
     step1Title: 'Maschine benennen',
@@ -2934,6 +2934,7 @@ export const de: TranslationDict = {
     card1Name: 'Pumpe 17',
     card1Sub: 'Halle 2 · Linie 3 (optionaler Text-Ort)',
     card1Chip: 'Ohne Karte & GPS',
+    card1Local: '100 % lokal',
     card2Badge: 'Normalzustand gespeichert',
     card3Title: 'Ähnlichkeit 94 % · unauffällig',
     card3Sub: 'Objektiver Vergleich statt automatischer Diagnose.',

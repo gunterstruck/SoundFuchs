@@ -11,19 +11,72 @@
   max-width: 520px;
   margin: 0 auto;
   padding-bottom: 104px;
-  --sf-route: #d9468f;
-  --sf-route-ink: #b8245f;
+}
+
+/* Die Leiste liegt neben der Bühne, nicht darin – sie braucht dieselben Farben. */
+.sf-weg-stage,
+.sf-weg-leiste {
+  --sf-route: #2563eb;
   --sf-route-halo: #ffffff;
-  --sf-bar-bg: rgba(255, 255, 255, 0.92);
+  --sf-route-a: #0f766e;
+  --sf-route-b: #2563eb;
+  --sf-route-c: #7c3aed;
+  --sf-marke-ink: #ffffff;
+  --sf-bar-bg: rgba(255, 255, 255, 0.86);
   --sf-bar-border: rgba(221, 215, 245, 0.95);
 }
 
-:root[data-theme='night'] .sf-weg-stage {
-  --sf-route: #f59e0b;
-  --sf-route-ink: #fbbf24;
-  --sf-route-halo: #081326;
-  --sf-bar-bg: rgba(16, 32, 60, 0.92);
-  --sf-bar-border: rgba(37, 61, 102, 0.95);
+:root[data-theme='night'] .sf-weg-stage,
+:root[data-theme='night'] .sf-weg-leiste {
+  --sf-route: #60a5fa;
+  --sf-route-halo: #0b0a1a;
+  --sf-route-a: #2dd4bf;
+  --sf-route-b: #60a5fa;
+  --sf-route-c: #a78bfa;
+  --sf-marke-ink: #0b0a1a;
+  --sf-bar-bg: rgba(23, 21, 47, 0.86);
+  --sf-bar-border: rgba(57, 53, 102, 0.95);
+}
+
+/* Jede Station trägt die Farbe, die der Weg an ihrer Stelle hat. */
+.sf-punkt[data-punkt='1'],
+.sf-weg-punkte button:nth-child(1) {
+  --sf-route: #0f766e;
+}
+
+.sf-punkt[data-punkt='2'],
+.sf-weg-punkte button:nth-child(2) {
+  --sf-route: #1d6fa5;
+}
+
+.sf-punkt[data-punkt='4'],
+.sf-weg-punkte button:nth-child(4) {
+  --sf-route: #4f46e5;
+}
+
+.sf-punkt[data-punkt='5'],
+.sf-weg-punkte button:nth-child(5) {
+  --sf-route: #7c3aed;
+}
+
+:root[data-theme='night'] .sf-punkt[data-punkt='1'],
+:root[data-theme='night'] .sf-weg-punkte button:nth-child(1) {
+  --sf-route: #2dd4bf;
+}
+
+:root[data-theme='night'] .sf-punkt[data-punkt='2'],
+:root[data-theme='night'] .sf-weg-punkte button:nth-child(2) {
+  --sf-route: #38bdf8;
+}
+
+:root[data-theme='night'] .sf-punkt[data-punkt='4'],
+:root[data-theme='night'] .sf-weg-punkte button:nth-child(4) {
+  --sf-route: #818cf8;
+}
+
+:root[data-theme='night'] .sf-punkt[data-punkt='5'],
+:root[data-theme='night'] .sf-weg-punkte button:nth-child(5) {
+  --sf-route: #a78bfa;
 }
 
 /* ── Hero-Bühne oben ─────────────────────────────────────────────────────── */
@@ -32,9 +85,9 @@
   overflow: hidden;
   border-radius: 26px;
   padding: 22px 20px 20px;
-  background: var(--sf-card);
-  border: 1.5px solid var(--sf-card-border);
-  box-shadow: var(--sf-card-shadow);
+  background: var(--sf-glas);
+  border: 1px solid var(--sf-card-border);
+  box-shadow: var(--sf-schein);
 }
 
 .sf-weg-hero-card h1 {
@@ -43,12 +96,17 @@
   line-height: 1.08;
   font-weight: 850;
   letter-spacing: -0.025em;
-  color: var(--sf-violet);
+  background: var(--sf-verlauf-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-.sf-weg-hero-card h1 em {
-  font-style: normal;
-  color: var(--sf-warm);
+@media (forced-colors: active) {
+  .sf-weg-hero-card h1 {
+    background: none;
+    color: CanvasText;
+  }
 }
 
 .sf-weg-hero-sub {
@@ -123,9 +181,22 @@
   pointer-events: none;
 }
 
+.sf-weg-linie .sf-weg-farbe-a {
+  stop-color: var(--sf-route-a);
+}
+
+.sf-weg-linie .sf-weg-farbe-b {
+  stop-color: var(--sf-route-b);
+}
+
+.sf-weg-linie .sf-weg-farbe-c {
+  stop-color: var(--sf-route-c);
+}
+
 .sf-weg-linie .sf-weg-rand {
   fill: none;
   stroke: var(--sf-route-halo);
+  stroke-opacity: 0.7;
   stroke-width: 10;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -133,7 +204,7 @@
 
 .sf-weg-linie .sf-weg-gegangen {
   fill: none;
-  stroke: var(--sf-route);
+  stroke: url('#sf-weg-verlauf');
   stroke-width: 6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -141,8 +212,8 @@
 
 .sf-weg-linie .sf-weg-rest {
   fill: none;
-  stroke: var(--sf-route);
-  stroke-opacity: 0.45;
+  stroke: url('#sf-weg-verlauf');
+  stroke-opacity: 0.55;
   stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 0.1 11;
@@ -191,9 +262,9 @@
   font-weight: 850;
   font-size: 1.12rem;
   background: var(--sf-card);
-  color: var(--sf-route-ink);
+  color: var(--sf-route);
   border: 4px solid var(--sf-route);
-  box-shadow: 0 4px 14px rgba(217, 70, 143, 0.24);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.22);
   transition:
     background 0.3s ease,
     color 0.3s ease,
@@ -202,11 +273,7 @@
 
 .sf-punkt .sf-marke.erreicht {
   background: var(--sf-route);
-  color: #ffffff;
-}
-
-:root[data-theme='night'] .sf-punkt .sf-marke.erreicht {
-  color: #0f172a;
+  color: var(--sf-marke-ink);
 }
 
 .sf-punkt.is-speaking .sf-marke {
@@ -243,7 +310,7 @@
   font-weight: 850;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--sf-route-ink);
+  color: var(--sf-route);
 }
 
 .sf-punkt h2 {
@@ -293,9 +360,9 @@
 /* ── Illustrierte Stations-Karten (Energie & Klarheit pro Schritt!) ──────── */
 .sf-station-card {
   margin-top: 14px;
-  background: var(--sf-card);
-  border: 1.5px solid var(--sf-card-border);
-  border-radius: 22px;
+  background: var(--sf-glas);
+  border: 1px solid var(--sf-card-border);
+  border-radius: 26px;
   padding: 14px 15px;
   box-shadow: var(--sf-card-shadow);
   text-align: left;
@@ -303,7 +370,7 @@
 }
 
 .sf-punkt.is-speaking .sf-station-card {
-  border-color: var(--sf-warm);
+  border-color: var(--sf-route);
 }
 
 .sf-mini-head {
@@ -374,6 +441,18 @@
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--sf-ink);
+}
+
+.sf-welle {
+  fill: var(--sf-teal);
+}
+
+.sf-welle .hoch {
+  fill: var(--sf-violet);
+}
+
+.sf-spektrum-linie {
+  stroke: var(--sf-teal);
 }
 
 /* Mini-Klangwellen / Spektrogramm-Visuals (reines SVG, 0 KB Bilder!) */
@@ -471,8 +550,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px 8px 8px;
-  border-radius: 22px;
+  padding: 8px clamp(12px, 4vw, 18px) 8px 8px;
+  border-radius: 999px;
   background: var(--sf-bar-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -486,25 +565,26 @@ body.tiefe-offen .sf-weg-leiste {
 
 .sf-weg-leiste-cta {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 48px;
-  padding: 0 14px;
+  padding: 0 clamp(8px, 3vw, 14px);
   border: 0;
-  border-radius: 16px;
-  background: var(--sf-warm);
-  color: var(--sf-warm-ink);
-  font-size: 0.94rem;
+  border-radius: 999px;
+  background: var(--sf-verlauf);
+  color: #ffffff;
+  font-size: clamp(0.84rem, 3.9vw, 0.94rem);
   font-weight: 850;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  box-shadow: 0 6px 16px rgba(201, 93, 10, 0.26);
-  white-space: nowrap;
+  box-shadow: var(--sf-schein);
+  line-height: 1.2;
 }
 
 .sf-weg-leiste-cta:hover {
-  background: var(--sf-warm-hover);
+  filter: brightness(1.08);
 }
 
 .sf-weg-fortschritt {
@@ -512,7 +592,7 @@ body.tiefe-offen .sf-weg-leiste {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 1px;
   min-width: 84px;
   font-size: 0.68rem;
   font-weight: 800;
@@ -523,38 +603,49 @@ body.tiefe-offen .sf-weg-leiste {
 .sf-weg-punkte {
   display: flex;
   align-items: center;
-  gap: 5px;
 }
 
+/* Der Punkt ist klein, die Tippfläche darum herum 24 × 28 px. */
 .sf-weg-punkte button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.sf-weg-punkte button::before {
+  content: '';
+  box-sizing: border-box;
   width: 11px;
   height: 11px;
-  padding: 0;
   border-radius: 50%;
   border: 2px solid var(--sf-route);
   background: var(--sf-card);
-  cursor: pointer;
   transition:
     background 0.2s ease,
     transform 0.2s ease;
 }
 
-.sf-weg-punkte button.ziel-dot {
+.sf-weg-punkte button.ziel-dot::before {
   border-radius: 3px;
 }
 
-.sf-weg-punkte button.erreicht {
+.sf-weg-punkte button.erreicht::before {
   background: var(--sf-route);
 }
 
-.sf-weg-punkte button.aktuell {
+.sf-weg-punkte button.aktuell::before {
   transform: scale(1.28);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sf-weg-fuchs,
   .sf-punkt .sf-marke,
-  .sf-weg-punkte button {
+  .sf-weg-punkte button::before {
     transition: none;
   }
 }
