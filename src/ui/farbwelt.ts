@@ -4,6 +4,8 @@
  * Ein Tipp auf das SoundFuchs-Zeichen links oben wechselt sanft zwischen
  * „Pastell-Tag“ (hell, freundlich, tageslichttauglich) und „Sternennacht“
  * (ruhig, blendfrei, kontraststark für Spektrogramme).
+ * Dasselbe tut der Knopf 🌙/☀️ neben dem Zahnrad auf der Startseite: Dem Fuchs
+ * allein sah niemand an, dass er ein Schalter ist.
  * Beim allerersten Besuch neigt der Fuchs einmal leicht den Kopf als stillen Hinweis.
  */
 
@@ -77,11 +79,18 @@ export function initFoxFarbwelt(): void {
 
   const foxBtn = document.getElementById('brand-fox');
   if (!foxBtn) return;
+  const mondBtn = document.getElementById('btn-farbwelt');
 
   const syncAria = (world: Farbwelt): void => {
     const label = t('farbwelt.switchAria', { name: farbweltLabel(world) });
     foxBtn.setAttribute('aria-label', label);
     foxBtn.setAttribute('title', label);
+    if (mondBtn) {
+      // Das Zeichen zeigt, wohin der Tipp führt, nicht wo man ist.
+      mondBtn.textContent = world === 'night' ? '☀️' : '🌙';
+      mondBtn.setAttribute('aria-label', label);
+      mondBtn.setAttribute('title', label);
+    }
   };
   syncAria(current);
 
@@ -89,7 +98,7 @@ export function initFoxFarbwelt(): void {
     syncAria((ev as CustomEvent<Farbwelt>).detail);
   });
 
-  foxBtn.addEventListener('click', () => {
+  const wechseln = (): void => {
     const next = nextFarbwelt(currentFarbwelt());
     setFarbwelt(next);
     showThemeToast(next);
@@ -98,7 +107,9 @@ export function initFoxFarbwelt(): void {
     } catch {
       /* ignore */
     }
-  });
+  };
+  foxBtn.addEventListener('click', wechseln);
+  mondBtn?.addEventListener('click', wechseln);
 
   // Sanftes einmaliges Kopfneigen beim ersten Besuch (wenn Bewegung erlaubt).
   const reduced =

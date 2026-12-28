@@ -259,8 +259,10 @@ body:not(.tiefe-offen) #sidebar-toggle {
 }
 
 /* Auf einer Maschinenseite führt „‹ Übersicht" zurück. „Der Weg" würde dort
-   nur hinter der Seite umschalten und nähme der Suche den Platz. */
+   nur hinter der Seite umschalten und nähme der Suche den Platz. Der
+   Mond/Sonne-Knopf weicht aus demselben Grund; Fuchskopf und Menü bleiben. */
 body.tiefe-offen .sf-nav-pill,
+body.tiefe-offen #btn-farbwelt,
 body.tiefe-offen .sf-topbar-spacer {
   display: none;
 }

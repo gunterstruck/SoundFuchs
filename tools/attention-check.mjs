@@ -1324,9 +1324,25 @@ try {
         tiefeZu: document.getElementById('zanobo-tiefe')?.hidden ?? false,
         rueckwegDa: da('.tiefe-zurueck'),
         maschineDa: da('#maschinen-ansicht'),
+        mondDa: da('#btn-farbwelt'),
       };
     };
     const steht = await page.evaluate(LAGE);
+
+    // Der sichtbare Schalter für Tag und Nacht: Er muss da sein, hin UND zurück
+    // wechseln und jedes Mal das andere Zeichen zeigen.
+    const mond = page.locator('#btn-farbwelt');
+    const farbwelt = async () => ({
+      welt: await page.evaluate(() => document.documentElement.dataset.theme),
+      zeichen: (await mond.textContent().catch(() => ''))?.trim(),
+    });
+    const farben = [await farbwelt()];
+    for (let i = 0; i < 2; i++) {
+      await mond.click({ timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(300);
+      farben.push(await farbwelt());
+    }
+    const [vorher, nachts, wieder] = farben;
 
     await maschineAnlegen(page, 'Pumpe 17').catch(() => {});
     await oeffneMaschine(page, 'Pumpe 17').catch(() => {});
@@ -1353,6 +1369,19 @@ try {
     console.log(`Auf: Reiter im Blatt      ${drin.reiterImBlatt}`);
     console.log(`Zu:  Startseite wieder da ${zurueck.startseite ? 'ja' : 'NEIN'}`);
 
+    console.log(
+      `Tag/Nacht-Knopf           ${farben.map((f) => `${f.welt} ${f.zeichen}`).join(' → ')}`
+    );
+    pruefe(steht.mondDa, 'Stamm: der Tag/Nacht-Knopf fehlt auf der Startseite');
+    pruefe(
+      vorher.welt !== nachts.welt && vorher.zeichen !== nachts.zeichen,
+      'Stamm: der Tag/Nacht-Knopf wechselt die Farbwelt oder sein Zeichen nicht'
+    );
+    pruefe(
+      vorher.welt === wieder.welt && vorher.zeichen === wieder.zeichen,
+      'Stamm: der Tag/Nacht-Knopf führt nicht wieder zurück'
+    );
+    pruefe(!drin.mondDa, 'Stamm: der Tag/Nacht-Knopf nimmt in der Tiefe der Suche den Platz');
     pruefe(steht.kopfleiste, 'Stamm: die Kopfleiste steht nicht — das Gerüst ist nicht aufgebaut');
     pruefe(steht.startseite, 'Stamm: die Startseite steht nicht — die erste Ebene fehlt');
     pruefe(
