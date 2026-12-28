@@ -45,7 +45,7 @@ export const zh: TranslationDict = {
     cancelled: '演示已结束',
     missingTarget: '无法访问下一步：{{target}}',
     unknownAction: '未知的演示步骤：{{action}}',
-    demo: { site: 'SoundFuchs 培训 · 车间', city: '演示模式', machine: '演示泵 1' },
+    demo: { site: 'SoundFuchs 培训 · 车间', city: '演示模式', machine: '演示压缩机 1' },
     core: {
       title: '今天记录正常，日后进行比较',
       blurb: '在一个流程中了解正常状态、复测和历史。',
@@ -77,7 +77,7 @@ export const zh: TranslationDict = {
       title: 'SoundFuchs 认识这台机器吗？',
       blurb: '在本地参考中寻找，找不到就如实说明。',
       intro: '识别功能不寻找故障，只判断声音是否匹配本设备上已知的机器。',
-      match: '声音明确匹配演示泵。确认后才能打开正确的机器。',
+      match: '声音明确匹配演示压缩机。确认后才能打开正确的机器。',
       boundary: '结果不明确时，SoundFuchs 会显示候选项或提示“未知”，不会虚构机器。',
     },
     briefing: {

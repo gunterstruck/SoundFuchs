@@ -48,7 +48,7 @@ export const fr: TranslationDict = {
     demo: {
       site: 'Formation SoundFuchs · Atelier',
       city: 'Mode démonstration',
-      machine: 'Pompe de démonstration 1',
+      machine: 'Compresseur de démonstration 1',
     },
     core: {
       title: "Normal aujourd'hui, comparer plus tard",
@@ -97,7 +97,7 @@ export const fr: TranslationDict = {
       intro:
         'La reconnaissance ne cherche pas une panne. Elle demande seulement si le son correspond à une machine déjà connue sur cet appareil.',
       match:
-        "Le son correspond clairement à la pompe de démonstration. Ce n'est qu'alors que la bonne machine est ouverte.",
+        "Le son correspond clairement au compresseur de démonstration. Ce n'est qu'alors que la bonne machine est ouverte.",
       boundary:
         "Si le résultat n'est pas net, SoundFuchs propose des candidates ou indique « inconnue » au lieu d'en inventer une.",
     },

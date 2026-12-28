@@ -52,7 +52,7 @@ export const de: TranslationDict = {
     demo: {
       site: 'SoundFuchs Schulung · Werkhalle',
       city: 'Vorführmodus',
-      machine: 'Demonstrationspumpe 1',
+      machine: 'Kompressor 1 (Vorführung)',
     },
     core: {
       title: 'Heute normal, später vergleichen',
@@ -102,7 +102,7 @@ export const de: TranslationDict = {
       intro:
         'Erkennen sucht nicht nach Schäden. Es fragt nur: Passt dieses Geräusch zu einer Maschine, die auf diesem Gerät bereits bekannt ist?',
       match:
-        'Der Klang passt eindeutig zur Demonstrationspumpe. Erst danach kann die richtige Maschine geöffnet werden.',
+        'Der Klang passt eindeutig zum Kompressor aus der Vorführung. Erst danach kann die richtige Maschine geöffnet werden.',
       boundary:
         'Ist das Ergebnis nicht eindeutig, zeigt SoundFuchs Kandidaten oder meldet „unbekannt“ – statt eine Maschine zu erfinden.',
     },

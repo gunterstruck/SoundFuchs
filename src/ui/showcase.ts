@@ -12,6 +12,7 @@ import {
   showcaseStory,
   type ShowcaseStory,
 } from '../features/showcaseStories.js';
+import { kompressorklang, type Kompressorzustand } from '../features/kompressorklang.js';
 import { t } from '../i18n/index.js';
 import { escapeHtml } from '@utils/sanitize.js';
 import {
@@ -149,29 +150,14 @@ export async function cleanupStaleShowcaseData(): Promise<void> {
   }
 }
 
-function syntheticSound(kind: 'reference' | 'deviation'): AudioBuffer {
-  const length = Math.round(SAMPLE_RATE * DEMO_DURATION);
-  const buffer = new AudioBuffer({ length, numberOfChannels: 1, sampleRate: SAMPLE_RATE });
-  const data = buffer.getChannelData(0);
-  for (let index = 0; index < length; index++) {
-    const time = index / SAMPLE_RATE;
-    const envelope = Math.min(1, time * 7, (DEMO_DURATION - time) * 7);
-    const base =
-      0.46 * Math.sin(2 * Math.PI * 186 * time) +
-      0.23 * Math.sin(2 * Math.PI * 372 * time + 0.18) +
-      0.1 * Math.sin(2 * Math.PI * 558 * time + 0.44);
-    const slow = 1 + 0.035 * Math.sin(2 * Math.PI * 2.2 * time);
-    const deviation =
-      0.5 * Math.sin(2 * Math.PI * 915 * time) +
-      0.28 *
-        Math.sin(2 * Math.PI * 1210 * time + 0.6) *
-        (0.45 + 0.55 * Math.max(0, Math.sin(2 * Math.PI * 5.5 * time))) +
-      0.13 * Math.sin(2 * Math.PI * 1860 * time + 0.2);
-    // Deterministisches, sehr leises Breitbandmuster statt Math.random().
-    const texture = 0.012 * Math.sin(2 * Math.PI * 2713 * time + Math.sin(time * 31));
-    const signal = kind === 'reference' ? base * slow : deviation;
-    data[index] = envelope * Math.max(-0.96, Math.min(0.96, signal + texture));
-  }
+function demoKlang(zustand: Kompressorzustand): AudioBuffer {
+  const klang = kompressorklang(zustand, SAMPLE_RATE, DEMO_DURATION);
+  const buffer = new AudioBuffer({
+    length: klang.length,
+    numberOfChannels: 1,
+    sampleRate: SAMPLE_RATE,
+  });
+  buffer.getChannelData(0).set(klang);
   return buffer;
 }
 
@@ -202,8 +188,8 @@ async function createSession(): Promise<DemoSession> {
     id,
     customer,
     machine,
-    reference: syntheticSound('reference'),
-    measurement: syntheticSound('deviation'),
+    reference: demoKlang('normal'),
+    measurement: demoKlang('veraendert'),
     score: null,
   };
   return session;
@@ -498,7 +484,7 @@ async function runAction(action: string): Promise<void> {
       zeigeMitgebrachtesGeraeusch(
         current.machine,
         current.measurement,
-        'Motorhaube-2026-08-29.mp4'
+        'Kompressor-2026-08-29.mp4'
       );
       await waitFor('.klangbild', 7000);
       return;

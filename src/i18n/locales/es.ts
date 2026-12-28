@@ -48,7 +48,7 @@ export const es: TranslationDict = {
     demo: {
       site: 'Lección SoundFuchs · Taller',
       city: 'Modo de demostración',
-      machine: 'Bomba de demostración 1',
+      machine: 'Compresor de demostración 1',
     },
     core: {
       title: 'Normal hoy, comparar después',
@@ -96,7 +96,7 @@ export const es: TranslationDict = {
       intro:
         'El reconocimiento no busca averías. Solo pregunta si el sonido coincide con una máquina ya conocida en este dispositivo.',
       match:
-        'El sonido coincide claramente con la bomba de demostración. Solo entonces se abre la máquina correcta.',
+        'El sonido coincide claramente con el compresor de demostración. Solo entonces se abre la máquina correcta.',
       boundary:
         'Si no es concluyente, SoundFuchs muestra candidatos o indica «desconocida», sin inventar una máquina.',
     },

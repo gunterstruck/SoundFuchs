@@ -45,7 +45,7 @@ export const en: TranslationDict = {
     cancelled: 'Demo stopped',
     missingTarget: 'The next step was not available: {{target}}',
     unknownAction: 'Unknown demo step: {{action}}',
-    demo: { site: 'SoundFuchs lesson · Workshop', city: 'Demo mode', machine: 'Demo pump 1' },
+    demo: { site: 'SoundFuchs lesson · Workshop', city: 'Demo mode', machine: 'Demo compressor 1' },
     core: {
       title: 'Normal today, compare later',
       blurb: 'Reference state, countercheck and history in one flow.',
@@ -92,7 +92,7 @@ export const en: TranslationDict = {
       intro:
         'Recognition does not search for damage. It only asks whether the sound matches a machine already known on this device.',
       match:
-        'The sound clearly matches the demo pump. Only then can the correct machine be opened.',
+        'The sound clearly matches the demo compressor. Only then can the correct machine be opened.',
       boundary:
         'If the match is unclear, SoundFuchs shows candidates or says “unknown” instead of inventing a machine.',
     },
