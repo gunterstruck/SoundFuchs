@@ -25,6 +25,7 @@ import { PRUEFUNG_FERTIG } from '../stamm/maschine/ergebnis.js';
 import { TIEFE_GESCHLOSSEN } from '../stamm/ui/scharnier.js';
 import { openShowcase } from './showcase.js';
 import { mountSoundFuchsWeg, type SoundFuchsWegHandle } from './wegPfad.js';
+import { wegAusAdresse } from './wegLink.js';
 
 export type HomeView = 'cockpit' | 'weg';
 
@@ -69,6 +70,7 @@ export class SoundFuchsCockpit {
     this.navBtn = document.getElementById('btn-toggle-weg') as HTMLButtonElement | null;
     if (!this.container) return;
 
+    const wegGewuenscht = wegAusAdresse();
     const machines = await this.loadMachines();
     let seenWeg = false;
     try {
@@ -79,7 +81,8 @@ export class SoundFuchsCockpit {
 
     // Erster Besuch ohne Maschinen -> sanft mit „Der Weg“ begrüßen;
     // sobald Maschinen existieren -> sofort ins ruhige Cockpit!
-    this.view = machines.length === 0 && !seenWeg ? 'weg' : 'cockpit';
+    // Ein Link auf #weg (Homepage) zeigt immer zuerst die Erklärung.
+    this.view = wegGewuenscht || (machines.length === 0 && !seenWeg) ? 'weg' : 'cockpit';
 
     this.navBtn?.addEventListener('click', () => {
       this.stopThorsten();
