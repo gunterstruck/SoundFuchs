@@ -493,6 +493,7 @@ export class SoundFuchsCockpit {
         <a href="./datenschutz.html">${escapeHtml(t('footer.privacy'))}</a>
         <button type="button" id="sf-footer-impressum">${escapeHtml(t('footer.impressum'))}</button>
         <button type="button" id="sf-footer-demo">🎬 ${escapeHtml(t('weg.tryDemo'))}</button>
+        <a href="https://gunterstruck.github.io/" target="_blank" rel="noopener">Günter Struck · Fuchs-Familie</a>
       </footer>
     `;
   }
